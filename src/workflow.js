@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {activateIntelligence,getProfile,directionAssessment} from './intelligence.js';
+import {installSkills} from './agents.js';
 const templateRoot = fileURLToPath(new URL('../templates/', import.meta.url));
 export const modes = ['greenfield','brownfield','feature','redesign','quick-change','audit-only','design-only','extraction'];
 export const stages = ['direction','specification','implementation'];
@@ -78,6 +79,7 @@ export function init(root,{name=path.basename(root),mode='greenfield',profile='g
   }
   const initialized=context(root);
   activateIntelligence(initialized,profile);
+  installSkills(root,'portable');
   return context(root);
 }
 export function required(ctx,stage) {

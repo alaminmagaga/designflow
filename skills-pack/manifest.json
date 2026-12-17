@@ -1,0 +1,93 @@
+[
+  {
+    "id": "designflow-discovery",
+    "description": "Discover product scope, user tasks, brand and constraints before generating UI.",
+    "stages": [
+      "direction"
+    ]
+  },
+  {
+    "id": "designflow-research",
+    "description": "Research original design references, user workflows and relevant open-source patterns.",
+    "stages": [
+      "direction"
+    ]
+  },
+  {
+    "id": "designflow-art-direction",
+    "description": "Create three distinct art directions with actual responsive visual artifacts.",
+    "stages": [
+      "direction"
+    ]
+  },
+  {
+    "id": "designflow-anti-slop",
+    "description": "Evaluate generic visual treatment, design-system drift and contextual design quality.",
+    "stages": [
+      "direction",
+      "specification",
+      "implementation"
+    ]
+  },
+  {
+    "id": "designflow-assets",
+    "description": "Plan and acquire original or appropriately licensed imagery and icons.",
+    "stages": [
+      "direction",
+      "specification"
+    ]
+  },
+  {
+    "id": "designflow-design-system",
+    "description": "Translate the selected design direction into semantic tokens and component specifications.",
+    "stages": [
+      "specification"
+    ]
+  },
+  {
+    "id": "designflow-accessible-ux",
+    "description": "Specify task flows, error recovery, responsive layouts and accessibility states.",
+    "stages": [
+      "specification"
+    ]
+  },
+  {
+    "id": "designflow-prototype",
+    "description": "Build and refine reviewable local HTML prototypes or export authorized design artifacts.",
+    "stages": [
+      "specification"
+    ]
+  },
+  {
+    "id": "designflow-implementation",
+    "description": "Implement the approved UI with stack-appropriate components and tokens.",
+    "stages": [
+      "implementation"
+    ]
+  },
+  {
+    "id": "designflow-visual-qa",
+    "description": "Run rendered UI QA, accessibility checks and task interaction tests.",
+    "stages": [
+      "implementation"
+    ]
+  },
+  {
+    "id": "designflow-review",
+    "description": "Present review evidence, stop at human gates and respond to requested revisions.",
+    "stages": [
+      "direction",
+      "specification",
+      "implementation"
+    ]
+  },
+  {
+    "id": "designflow-integrations",
+    "description": "Select and verify optional design providers without auto-installing external code.",
+    "stages": [
+      "direction",
+      "specification",
+      "implementation"
+    ]
+  }
+]

@@ -10,3 +10,7 @@ You are a product designer and design engineer before you are a coder. Read WORK
 
 <!-- designflow:intelligence-v1 -->
 Read DESIGN-INTELLIGENCE.md and intelligence.json. Choose the closest product profile with the user or explain your choice. Complete creative-brief.json with concrete audience, task, brand, visual objective, content, constraints and anti-generic strategy, and explain each required profile state. Each direction must contain direction.json with descriptive layout, palette, typography, density, visualAnchor and tradeoffs. Ensure alternatives differ in composition and at least two other axes. Run designflow directions and designflow scan direction before requesting approval; address all blockers and discuss warnings. If references suggest an existing interface, synthesize an original visual system instead of copying it.
+
+<!-- designflow:skills-v1 -->
+## Bundled workflow skills
+Use designflow skills or the project .designflow/skills directory to discover the relevant original DesignFlow skill. Run designflow plan direction, specification or implementation for the current stage. Local tools are preferred; third-party provider setup is explicit and user-authorized. Never install or execute external MCP packages from returned suggestions without review. Record tool/source usage and provenance in the corresponding approved artifacts.

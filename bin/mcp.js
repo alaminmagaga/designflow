@@ -1,10 +1,21 @@
 #!/usr/bin/env node
 import readline from 'node:readline';
+import {parseArgs} from 'node:util';
+import path from 'node:path';
 import fs from 'node:fs';
 import {context,status,safe} from '../src/workflow.js';
 import {activeProfile,directionAssessment,listProfiles} from '../src/intelligence.js';
 import {review,scan} from '../src/quality.js';
+import {skillList,skillContent} from '../src/agents.js';
+import {providerList,getProvider,planProviders} from '../src/providers.js';
+const {values:options}=parseArgs({args:process.argv.slice(2),options:{project:{type:'string'}}});
+const project=path.resolve(options.project??process.cwd());
 const tools=[
+  {name:'designflow_skills',description:'List bundled workflow skills',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}},
+  {name:'designflow_skill',description:'Read one bundled workflow skill',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}},
+  {name:'designflow_providers',description:'Browse optional provider catalog; no provider is connected by this tool',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}},
+  {name:'designflow_provider',description:'Read one provider setup and risk record',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}},
+  {name:'designflow_plan',description:'Recommend stage-specific skills and optional providers without writes',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},required:['stage'],additionalProperties:false}},
   {name:'designflow_intelligence',description:'Read active product profile and curated design references',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_profiles',description:'List available product design profiles',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_directions',description:'Evaluate direction evidence and diversity without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
@@ -14,8 +25,13 @@ const tools=[
   {name:'designflow_scan',description:'Run read-only heuristic scan of direction, specification or implementation source',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}}
 ];
 function call(name,args) {
-  const c=context();
+  if(name==='designflow_skills')return skillList(args.stage);
+  if(name==='designflow_skill')return skillContent(args.id);
+  if(name==='designflow_providers')return providerList(args.stage);
+  if(name==='designflow_provider')return getProvider(args.id);
+  const c=context(project);
   switch(name) {
+    case 'designflow_plan':return planProviders(c,args.stage);
     case 'designflow_status':return status(c);
     case 'designflow_intelligence':return activeProfile(c);
     case 'designflow_profiles':return listProfiles();

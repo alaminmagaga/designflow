@@ -108,7 +108,7 @@ test('CLI refuses non-interactive approval and MCP exposes no write tools',t=>{
   const r=spawnSync(process.execPath,[cli.pathname,'approve','direction','--reviewer','test'],{cwd:f.root,encoding:'utf8'});
   assert.equal(r.status,1);assert.match(r.stderr,/interactive terminal/);
   const m=spawnSync(process.execPath,[new URL('../bin/mcp.js',import.meta.url).pathname],{cwd:f.root,encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
-  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,7);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
+  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,12);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
 });
 
 test('contrast pairs calculate WCAG contrast and reject insufficient contrast',t=>{

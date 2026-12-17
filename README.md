@@ -2,6 +2,32 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.2 agent skills and external MCP integrations
+
+New projects include 12 original portable skills under .designflow/skills. Activate native skill discovery in a particular host only when desired:
+
+```sh
+designflow skills
+designflow skill designflow-art-direction
+designflow install-skills --host codex
+designflow install-skills --host claude
+designflow skill-status --host all
+designflow plan direction
+```
+
+A provider catalog of 20 entries distinguishes local tools, MCP servers, manual MCP setups, design references and external skills. Eight have static reviewable MCP config adapters. Other providers require their own setup. Examples:
+
+```sh
+designflow providers
+designflow provider figma
+designflow mcp-config figma --host claude
+designflow mcp-config playwright --host codex
+designflow mcp-config designflow --host cursor
+designflow provider-status --host claude
+```
+
+Copy only approved snippets into the relevant host configuration; the generator does not modify config, download packages, launch servers or connect accounts. Npm providers use exact catalog versions; review provenance, versions, licensing and provider docs before running. The native DesignFlow MCP accepts an explicit --project path and remains read-only. See [agent and provider guide](docs/agents-and-providers.md).
+
 ## Install in any project
 
 Requires Node.js 20+. No service, API key or package dependency for the core. This repository is not published to npm; install from GitHub or clone and install the local directory.
@@ -90,13 +116,13 @@ Optional dependency-free read-only stdio server. Example host configuration (adj
   "mcpServers": {
     "designflow": {
       "command": "designflow-mcp",
-      "cwd": "/absolute/path/to/your/project"
+      "args": ["--project", "/absolute/path/to/your/project"]
     }
   }
 }
 ```
 
-It exposes status, instructions, rubric review, stage-specific source scan, profile list, active intelligence and direction assessment. It cannot approve or write files. If a host doesn't support cwd, use a wrapper that changes into the correct project directory. Third-party services are optional; see [integration registry](templates/INTEGRATIONS.md).
+It exposes status, instructions, rubric review, stage-specific source scan, profile list, active intelligence, direction assessment, bundled skill list/content, provider catalog/details and stage plan. It cannot approve or write files. Use an explicit project argument to avoid relying on the MCP host's working directory. Third-party services are optional; see [integration registry](templates/INTEGRATIONS.md).
 
 ## Security and CI
 
