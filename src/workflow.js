@@ -260,10 +260,11 @@ export function newCycle(ctx) {
   const archive=safe(ctx.root,'.designflow/archive/'+ctx.state.cycle);
   if(fs.existsSync(archive)) throw new Error('Cycle archive already exists');
   fs.mkdirSync(archive,{recursive:true});
-  for(const n of fs.readdirSync(ctx.base).filter(n=>n!=='archive')) fs.cpSync(safe(ctx.root,'.designflow/'+n),path.join(archive,n),{recursive:true,errorOnExist:true,force:false});
+  for(const n of fs.readdirSync(ctx.base).filter(n=>!['archive','visual-baselines'].includes(n))) fs.cpSync(safe(ctx.root,'.designflow/'+n),path.join(archive,n),{recursive:true,errorOnExist:true,force:false});
   for(const n of ['directions','prototype','qa']) {fs.rmSync(safe(ctx.root,'.designflow/'+n),{recursive:true});fs.mkdirSync(safe(ctx.root,'.designflow/'+n));}
   for(const n of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json',...(ctx.config.intelligenceVersion?['creative-brief.json']:[])]) fs.copyFileSync(path.join(templateRoot,n),safe(ctx.root,'.designflow/'+n));
   fs.rmSync(safe(ctx.root,'.designflow/studio-feedback.json'),{force:true});
+  fs.rmSync(safe(ctx.root,'.designflow/visual-reports'),{recursive:true,force:true});
   writeJSON(path.join(ctx.base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
 }
 

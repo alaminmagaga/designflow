@@ -72,6 +72,20 @@ function renderCanvas(){
       const image=make('img');image.className='screenshot';image.alt='Captured implementation at '+width+' pixels';image.src=item.src;
       card.append(head,image,make('div',item.route+' · '+width+' px','preview-caption'));canvas.append(card);
     }else empty(canvas,'No captured implementation screenshot at this viewport. Run browser-audit in the target project.');
+    const regression=data.visual;
+    if(regression?.current&&item){
+      const result=regression.comparison.find(p=>p.currentScreenshot===item.screenshot);
+      if(result?.baselineScreenshot&&/^page-\d+-(390|768|1440)\.png$/.test(result.baselineScreenshot)){
+        const card=make('article',null,'preview-card'),head=make('div',null,'card-top');head.append(make('strong','Reviewed baseline candidate'));
+        const img=make('img');img.className='screenshot';img.alt='Baseline implementation capture at '+width+' pixels';img.src='/visual-baseline/'+result.baselineScreenshot;
+        card.append(head,img,make('div',regression.assurance,'preview-caption'));canvas.append(card);
+      }
+      if(result?.diff&&/^diff-\d+\.png$/.test(result.diff)){
+        const card=make('article',null,'preview-card'),head=make('div',null,'card-top');head.append(make('strong','Visual difference'),make('span',result.pass?'Within threshold':'Changed','status '+(result.pass?'ready':'warning')));
+        const img=make('img');img.className='screenshot';img.alt='Pixel difference map for '+width+' pixels';img.src='/visual-diff/'+result.diff;
+        card.append(head,img,make('div',result.changedPercent+'% changed · '+regression.maxDiffPercent+'% threshold','preview-caption'));canvas.append(card);
+      }
+    }
     if(!data.qa.evidenceCurrent)alert(canvas,'Browser QA evidence is missing, failed or stale. Captures, if shown, are not approval evidence.','blocked');
     if(data.qa.findings.length){const panel=make('div',null,'alert blocked');panel.append(make('strong','Browser findings'));for(const f of data.qa.findings.slice(0,8))panel.append(make('p',f.error??[f.overflow?'Horizontal overflow':null,...(f.errors??[]),...(f.violations??[]).map(x=>x.id)].filter(Boolean).join(' · ')??'Browser finding'));canvas.append(panel);}
   }
@@ -86,7 +100,20 @@ function renderDetails(){
     section.append(grid);if(d.rationale)section.append(make('p',d.rationale,'rationale'));$('design-details').append(section);
   }else if(stage==='implementation'){
     const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Browser evidence'),make('p',data.qa.evidenceCurrent?'Browser captures match the current source evidence.':'Capture provenance is unverified or no longer current.','muted'));
-    panel.append(make('p','Audit report: '+(data.qa.auditPassed?'Passed':'Missing, failed or stale'),'muted'),make('p','Visual comparison is manual; this view does not calculate a pixel-difference score.','muted'));for(const f of data.qa.findings){const item=make('div',null,'finding');item.append(make('strong',f.viewport?.width?f.viewport.width+' px · Browser finding':'Browser finding'));for(const msg of [f.message,f.error,f.overflow?'Horizontal overflow detected':null,...(f.errors??[]),...(f.violations??[]).map(v=>v.id+': '+(v.description??v.help??'Accessibility finding'))].filter(Boolean))item.append(make('p',msg));panel.append(item);}$('design-details').append(panel);
+    panel.append(make('p','Audit report: '+(data.qa.auditPassed?'Passed':'Missing, failed or stale'),'muted'),make('p','Prototype comparison is manual. Regression results below compare an independently reviewed implementation baseline.','muted'));for(const f of data.qa.findings){const item=make('div',null,'finding');item.append(make('strong',f.viewport?.width?f.viewport.width+' px · Browser finding':'Browser finding'));for(const msg of [f.message,f.error,f.overflow?'Horizontal overflow detected':null,...(f.errors??[]),...(f.violations??[]).map(v=>v.id+': '+(v.description??v.help??'Accessibility finding'))].filter(Boolean))item.append(make('p',msg));panel.append(item);}$('design-details').append(panel);
+  }
+  if(stage==='implementation'){
+    const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Visual regression'));
+    const v=data.visual;
+    if(!v)panel.append(make('p','Run visual-baseline after approval and visual-check on subsequent captures.','muted'));
+    else{
+      panel.append(make('p',v.current?(v.pass?'Within baseline tolerance':'Regression detected'):'Report is stale — rerun visual-check','muted'));
+      panel.append(make('p','Baseline '+v.baseline.slice(0,12)+' · '+v.assurance+' · '+(v.environmentCompatible?'Matching capture environment':'Capture environment changed'),'muted'));
+      for(const r of v.comparison.slice(0,12))panel.append(make('p',r.key+' · '+(r.changedPercent==null?r.reason:r.changedPercent+'% changed'),'finding'));
+      for(const f of v.findings.slice(0,12))panel.append(make('p',f.rule+' · '+f.message,'finding'));
+      panel.append(make('p','Report display is advisory; the CLI recomputes verification.','muted'));
+    }
+    $('design-details').append(panel);
   }
   if(stage!=='direction'){
     const target=$('tokens');target.replaceChildren();const grid=make('div',null,'token-grid');

@@ -7,6 +7,7 @@ import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {preview} from '../src/preview.js';
 import {approvalBytes,trustPolicy} from '../src/trust.js';
+import {createBaseline,visualAnalyze,visualCheck} from '../src/visual.js';
 import {studio} from '../src/studio.js';
 import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAssessment} from '../src/intelligence.js';
 import {skillList,skillContent,skillStatus,installSkills} from '../src/agents.js';
@@ -38,9 +39,12 @@ const help=`DesignFlow — design first, implement only after approval
   designflow validate <direction|specification|implementation>
   designflow approve <stage> --reviewer NAME [--selected FOLDER] [--expected-hash SHA256]
   designflow reject <stage> --reason TEXT
-  designflow gate <direction|specification|implementation> [--require-signed]
+  designflow gate <direction|specification|implementation> [--require-signed] [--require-visual]
   designflow browser-audit http://localhost:3000/ [more URLs]
   designflow audit
+  designflow visual-analyze
+  designflow visual-baseline [--max-diff 0.5]
+  designflow visual-check [--baseline ID] [--require-visual]
   designflow new-cycle
   designflow report
 All commands operate in the target project root. Approvals require interactive confirmation.`;
@@ -50,7 +54,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'}}});
   const stage=positionals[0];
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
@@ -77,6 +81,9 @@ async function main() {
       if(!validateStage(c,stage).pass)throw new Error('Quality gate failed');
       print(recordSigned(c,stage,{request:JSON.parse(fs.readFileSync(values.request,'utf8')),signature:fs.readFileSync(values.signature).toString('base64')}));break;
     }
+    case 'visual-analyze': print(visualAnalyze(c));break;
+    case 'visual-baseline': print(createBaseline(c,Number(values['max-diff']??0.5)));break;
+    case 'visual-check': requirePass(visualCheck(c,values.baseline,{requirePinned:values['require-visual']??false}));break;
     case 'status': print({project:c.config.name,mode:c.config.mode,profile:c.config.profile??'legacy',cycle:c.state.cycle,gates:status(c)});break;
     case 'plan': print(planProviders(c,stage));break;
     case 'install-skills': print(installSkills(c.root,values.host??'portable'));break;
@@ -85,7 +92,7 @@ async function main() {
     case 'upgrade': {const result=activateIntelligence(c,values.profile??c.config.profile??'general');const skills=installSkills(c.root,'portable');print({profile:result.id,skills,message:'Intelligence updated; inspect creative-brief.json and direction metadata. Changed artifacts invalidate previous approvals.'});break;}
     case 'directions': requirePass(directionAssessment(c));break;
     case 'scan': {const targets={direction:['.designflow/directions'],specification:['.designflow/prototype'],implementation:c.config.sourcePaths};const target=stage??'implementation';if(!Object.hasOwn(targets,target))throw new Error('Unknown scan stage');requirePass(scan(c,targets[target]));break;}
-    case 'doctor': print({node:process.version,project:c.config.name,mode:c.config.mode,sourcePaths:c.config.sourcePaths,notes:['Core workflow uses no third-party packages','Browser audit requires project-local playwright and @axe-core/playwright','MCP is optional; no remote dependencies required']});break;
+    case 'doctor': print({node:process.version,project:c.config.name,mode:c.config.mode,sourcePaths:c.config.sourcePaths,notes:['Visual regression uses pinned PNG and pixel-comparison packages','Browser audit requires project-local playwright and @axe-core/playwright','MCP is optional; no remote dependencies required']});break;
     case 'studio': {
       const port=Number(values.port??4180);
       if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid port');
@@ -120,7 +127,7 @@ async function main() {
       const gate=status(c).find(s=>s.stage===stage);
       if(gate?.status!=='approved')throw new Error('Gate not approved: '+stage+(gate?.reason?' — '+gate.reason:''));
       if(values['require-signed']&&gate.assurance!=='signed')throw new Error('Gate requires independently verified signed approval');
-      print(gate);break;
+      if(stage==='implementation'&&(values['require-visual']||process.env.DESIGNFLOW_VISUAL_BASELINE_SHA)){const visual=visualCheck(c,null,{requirePinned:true});print({...gate,visualRegression:visual.pass,baseline:visual.baseline});if(!visual.pass)process.exitCode=1;}else print(gate);break;
     }
     case 'browser-audit': assertPrior(c,'implementation');requirePass(await browserAudit(c,positionals));break;
     case 'audit': assertPrior(c,'implementation');requirePass(audit(c));break;

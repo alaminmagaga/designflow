@@ -20,7 +20,7 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-If Chromium is already installed, set DESIGNFLOW_CHROMIUM_PATH to its trusted executable path before running the browser test or the audit. Playwright/axe dependency requirements may differ from the dependency-free core's current Node 22 minimum.
+If Chromium is already installed, set DESIGNFLOW_CHROMIUM_PATH to its trusted executable path before running the browser test or the audit. Playwright/axe dependency requirements may differ from the core's current Node 22 minimum.
 
 ## Remaining limitations
 

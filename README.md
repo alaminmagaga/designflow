@@ -2,6 +2,10 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.4 Visual Quality Engine
+
+After a successful browser audit and reviewed implementation approval, generate a content-addressed candidate with `designflow visual-baseline`. Independently review and pin its ID in trusted CI with DESIGNFLOW_VISUAL_BASELINE_SHA. Rerun browser-audit and `designflow visual-check --require-visual` to compare new captures and generate difference maps. Use `designflow visual-analyze` for rendered color, typography, composition, and declared component consistency findings even before baseline creation. Studio shows the latest matching regression report. See [Visual Quality Engine](docs/visual-quality.md).
+
 ## v1.3.1 Trust and reliability
 
 Standard approvals now explicitly report recorded-only assurance. For production, provision independently managed Ed25519 reviewer keys and an external trust policy, then use detached signed approvals. New projects use portable v2 hashes and evidence manifests; existing projects can opt in using designflow harden. Missing screenshots still fail verification, including when stored outside Git. See [trust and evidence guide](docs/trust-and-evidence.md) and [consumer CI](docs/ci.md). Node.js 22+ is supported; MIT licence.
@@ -44,7 +48,7 @@ Copy only approved snippets into the relevant host configuration; the generator 
 
 ## Install in any project
 
-Requires Node.js 22+. No service, API key or package dependency for the core. This repository is not published to npm; install from GitHub or clone and install the local directory.
+Requires Node.js 22+. No service or API key; the package includes pinned PNG and pixel-diff dependencies. This repository is not published to npm; install from GitHub or clone and install the local directory.
 
 ```sh
 npm install -g github:alaminmagaga/designflow
@@ -123,7 +127,7 @@ Browser runner requires fresh successful evidence for every audited page at all 
 
 ## MCP
 
-Optional dependency-free read-only stdio server. Example host configuration (adjust paths to host documentation):
+Optional read-only stdio server with no external MCP service. Example host configuration (adjust paths to host documentation):
 
 ```json
 {
@@ -153,4 +157,4 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-The core is portable dependency-free JavaScript (ES modules). Optional browser packages are installed in the consuming project. The framework delegates visual generation to the user's coding/design agent, and works without a commercial design tool.
+The core is portable JavaScript (ES modules), with two pinned packages for image comparison. Optional browser packages are installed in the consuming project. The framework delegates visual generation to the user's coding/design agent, and works without a commercial design tool.

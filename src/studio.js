@@ -1,10 +1,11 @@
-import {trustPolicy} from './trust.js';
+import {trustPolicy,sha256} from './trust.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {context,safe,readJSON,writeJSON,stages,status,stageHash,assertPrior,browserEvidence,sourceDigest} from './workflow.js';
+import {baselineImage} from './visual.js';
 import {validateStage,review} from './quality.js';
 const ui=fileURLToPath(new URL('../studio/',import.meta.url));
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf'};
@@ -60,13 +61,21 @@ function qaInfo(ctx) {
     auditPassed:Boolean(digest&&report?.pass===true&&report?.browserDigest===digest&&sourceCurrent),
     generatedAt:report?.generatedAt??null,pages,findings:(Array.isArray(browser?.findings)?browser.findings:[]).slice(0,50)};
 }
+function visualInfo(ctx) {
+  const report=optionalJSON(ctx,'.designflow/visual-reports/current.json');
+  if(!report||!Array.isArray(report.comparison)||!Array.isArray(report.findings)||!/^[a-f0-9]{64}$/.test(report.baseline??''))return null;
+  const current=browserEvidence(ctx);
+  return {current:!!current&&current===report.evidenceDigest&&(!process.env.DESIGNFLOW_VISUAL_BASELINE_SHA||process.env.DESIGNFLOW_VISUAL_BASELINE_SHA===report.baseline),baseline:report.baseline,assurance:report.assurance,pass:report.pass===true,
+    environmentCompatible:report.environmentCompatible===true,maxDiffPercent:report.maxDiffPercent,
+    comparison:report.comparison.slice(0,120),findings:report.findings.slice(0,100)};
+}
 export function studioSnapshot(ctx) {
   const tokens=optionalJSON(ctx,'.designflow/tokens.json')??{};
   return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,approvalMode:ctx.config.approvalMode==='enforced'||process.env.DESIGNFLOW_TRUST_POLICY?'enforced':'standard',cycle:ctx.state.cycle},
     gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
     prototype:existsFile(ctx,'.designflow/prototype/index.html')?'/artifacts/prototype/index.html':null,
     tokens:{colors:Object.entries(tokens.colors??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)).slice(0,80),typography:tokens.typography??{},spacing:tokens.spacing??{},radii:tokens.radii??{}},
-    qa:qaInfo(ctx),feedback:feedback(ctx),history:(ctx.state.history??[]).slice(-30)};
+    qa:qaInfo(ctx),visual:visualInfo(ctx),feedback:feedback(ctx),history:(ctx.state.history??[]).slice(-30)};
 }
 export function prepareApproval(ctx,stage,selected) {
   if(!stages.includes(stage))throw new Error('Invalid stage');
@@ -136,6 +145,20 @@ export function studio(root,port=4180) {
         const allow=origin+'/artifacts/';
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' "+allow+"; style-src 'unsafe-inline' "+allow+"; img-src data: "+allow+"; font-src "+allow+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin);
         res.setHeader('Content-Type',mime[ext]);return res.end(fs.readFileSync(p));
+      }
+      if(rel.startsWith('/visual-baseline/')) {
+        const name=rel.slice('/visual-baseline/'.length),report=visualInfo(ctx);
+        if(!report?.current||!screenshotPattern.test(name)||!report.comparison.some(p=>p.baselineScreenshot===name))return json(res,404,{error:'Not found'});
+        const bytes=baselineImage(ctx,report.baseline,name);
+        res.setHeader('Content-Type','image/png');return res.end(bytes);
+      }
+      if(rel.startsWith('/visual-diff/')) {
+        const name=rel.slice('/visual-diff/'.length);const report=visualInfo(ctx);
+        const item=report?.current&&report.comparison.find(p=>p.diff===name);
+        if(!item||!/^diff-\d+\.png$/.test(name))return json(res,404,{error:'Not found'});
+        const bytes=fs.readFileSync(safe(root,'.designflow/visual-reports/diff/'+name));
+        if(sha256(bytes)!==item.diffSha256)return json(res,404,{error:'Diff changed'});
+        res.setHeader('Content-Type','image/png');return res.end(bytes);
       }
       if(rel.startsWith('/screenshots/')) {
         const name=rel.slice('/screenshots/'.length);

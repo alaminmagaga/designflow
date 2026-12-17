@@ -8,6 +8,8 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {init,context,record,stageHash,status,writeJSON,sourceDigest} from '../src/workflow.js';
 import {audit,categories,validateStage} from '../src/quality.js';
+import {studio} from '../src/studio.js';
+import {createBaseline,visualCheck,visualAnalyze} from '../src/visual.js';
 import {browserAudit} from '../src/browser.js';
 import {activeProfile} from '../src/intelligence.js';
 import {chromium} from 'playwright';
@@ -71,6 +73,36 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   put('.designflow/changes.md','Implemented the synthetic directory fixture.');
   assert.equal(audit(c).pass,true);assert.equal(validateStage(c,'implementation').pass,true);fixtureApprove('implementation');
   assert.equal(run('gate','implementation').status,0);
+  assert.ok(good.pages.every(p=>p.rendered?.counts.text>0));
+  const candidate=createBaseline(c);
+  assert.equal(candidate.created,true);
+  assert.equal(createBaseline(c).created,false);
+  const initial=visualCheck(c,candidate.id);assert.equal(initial.pass,true);assert.equal(initial.assurance,'candidate-only');
+  assert.ok(initial.comparison.every(x=>x.changedPercent===0));
+  assert.ok(visualAnalyze(c).pages.length===3);
+  const pinEnv={...process.env,DESIGNFLOW_VISUAL_BASELINE_SHA:candidate.id};
+  const pinned=spawnSync(process.execPath,[cli,'gate','implementation','--require-visual'],{cwd:root,encoding:'utf8',env:pinEnv});
+  assert.equal(pinned.status,0,pinned.stderr);
+  const baselineFile=path.join(c.base,'visual-baselines',candidate.id,'page-0-390.png');
+  const original=fs.readFileSync(baselineFile);fs.appendFileSync(baselineFile,'tamper');
+  assert.throws(()=>visualCheck(c,candidate.id),/Baseline screenshot altered/);fs.writeFileSync(baselineFile,original);
+  // Material visual drift without an accessibility failure.
+  put('src/index.html',fixturePage().replace('#f4f3ed','#9caecd'));
+  assert.equal((await browserAudit(c,[url])).pass,true);
+  const changed=visualCheck(c,candidate.id);
+  assert.equal(changed.pass,false);
+  assert.ok(changed.comparison.some(x=>x.changedPercent>0.5));
+  assert.ok(changed.findings.some(x=>x.rule==='rendered-color-drift'));
+  assert.ok(changed.comparison.some(x=>x.diff&&fs.existsSync(path.join(c.base,'visual-reports/diff',x.diff))));
+  const studioServer=studio(root,0);await new Promise(resolve=>studioServer.once('listening',resolve));
+  try{
+    const studioURL='http://127.0.0.1:'+studioServer.address().port;
+    const snap=await (await fetch(studioURL+'/api/snapshot')).json();assert.equal(snap.visual.current,true);
+    const item=changed.comparison.find(p=>p.diff);
+    assert.equal((await fetch(studioURL+'/visual-diff/'+item.diff)).status,200);
+    assert.equal((await fetch(studioURL+'/visual-baseline/'+item.baselineScreenshot)).status,200);
+    assert.equal((await fetch(studioURL+'/visual-diff/diff-999.png')).status,404);
+  }finally{await new Promise(resolve=>studioServer.close(resolve));}
   // Introduce an accessible-name violation and horizontal overflow in production.
   put('src/index.html',fixturePage().replace('</main>','<div style="width:2000px">Overflow test</div><button></button></main>'));
   assert.equal(run('gate','implementation').status,1);

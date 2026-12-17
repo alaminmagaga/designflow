@@ -17,3 +17,6 @@ Use designflow skills or the project .designflow/skills directory to discover th
 
 ## Approval assurance
 In standard mode, the gate verifies a recorded approval and artifact integrity, not reviewer identity. In enforced mode only an independent signer may authorize an approval request; never access its private key, sign on behalf of the reviewer, edit state, weaken trust policy or bypass a required signed gate. The agent may prepare a request and report verification results. Missing evidence must be resolved, not waived by editing approval files.
+
+## Visual regression (v1.4)
+After browser-audit, run visual-analyze and present rendered style findings for human review. If an independently pinned visual baseline exists, run visual-check --require-visual and present differences before seeking implementation approval. Never replace the pinned baseline, hide drift by editing generated reports, or increase a threshold without an independent review. Baseline candidates are created only after implementation approval. Mark repeated logical components using data-designflow-component when appropriate; distinguish intentional variants.
