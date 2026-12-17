@@ -93,11 +93,27 @@ function renderCanvas(){
 function renderDetails(){
   $('design-details').replaceChildren();$('tokens-panel').hidden=stage==='direction';
   if(stage==='direction'){
+    const references=data.references;
+    if(references?.enabled){
+      const panel=make('section',null,'panel selected-detail');
+      panel.append(make('h2','Reference board'),make('p',references.reviewed+' reviewed · '+(references.pass?'Ready for review':'Needs evidence'),'muted'));
+      for(const issue of references.issues.slice(0,8))panel.append(make('p',issue,'alert blocked'));
+      for(const r of references.entries.slice(0,20)){
+        const row=make('div',null,'finding'),link=make('a',r.title);
+        link.href=r.url;link.target='_blank';link.rel='noopener noreferrer';
+        row.append(link,make('small',r.publisher+' · '+r.status+' · '+r.axes.join(', ')));
+        if(r.visual){const img=make('img');img.src='/reference-image/'+encodeURIComponent(r.id);img.alt=r.visual.alt;img.className='screenshot';row.append(img,make('small',r.visual.attribution));}
+        if(r.status==='reviewed'){row.append(make('p',r.observation),make('p','Apply: '+r.application),make('p','Depart: '+r.departure));}
+        panel.append(row);
+      }
+      for(const [key,value] of Object.entries(references.synthesis??{}))if(typeof value==='string'&&value.trim())panel.append(make('p',key+': '+value,'finding'));
+      $('design-details').append(panel);
+    }
     const d=data.directions.find(x=>x.id===selected);if(!d)return;
     const section=make('section',null,'panel selected-detail');section.append(make('h2','Selected direction: '+d.id.replace(/[-_]/g,' ')));
     const grid=make('dl',null,'details-grid');
     for(const [k,v] of Object.entries(d.metadata))if(v){const detail=make('div',null,'detail');detail.append(make('dt',k.replace(/([a-z])([A-Z])/g,'$1 $2')),make('dd',v));grid.append(detail);}
-    section.append(grid);if(d.rationale)section.append(make('p',d.rationale,'rationale'));$('design-details').append(section);
+    section.append(grid);if(d.referenceIds?.length)section.append(make('p','References: '+d.referenceIds.join(', '),'muted'));if(d.rationale)section.append(make('p',d.rationale,'rationale'));$('design-details').append(section);
   }else if(stage==='implementation'){
     const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Browser evidence'),make('p',data.qa.evidenceCurrent?'Browser captures match the current source evidence.':'Capture provenance is unverified or no longer current.','muted'));
     panel.append(make('p','Audit report: '+(data.qa.auditPassed?'Passed':'Missing, failed or stale'),'muted'),make('p','Prototype comparison is manual. Regression results below compare an independently reviewed implementation baseline.','muted'));for(const f of data.qa.findings){const item=make('div',null,'finding');item.append(make('strong',f.viewport?.width?f.viewport.width+' px · Browser finding':'Browser finding'));for(const msg of [f.message,f.error,f.overflow?'Horizontal overflow detected':null,...(f.errors??[]),...(f.violations??[]).map(v=>v.id+': '+(v.description??v.help??'Accessibility finding'))].filter(Boolean))item.append(make('p',msg));panel.append(item);}$('design-details').append(panel);

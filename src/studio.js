@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {context,safe,readJSON,writeJSON,stages,status,stageHash,assertPrior,browserEvidence,sourceDigest} from './workflow.js';
+import {referenceAssessment} from './references.js';
 import {baselineImage} from './visual.js';
 import {validateStage,review} from './quality.js';
 const ui=fileURLToPath(new URL('../studio/',import.meta.url));
@@ -26,8 +27,8 @@ export function directionsFor(ctx) {
       const base='.designflow/directions/'+id;
       const meta=optionalJSON(ctx,base+'/direction.json')??{};
       return {id,ready:existsFile(ctx,base+'/index.html'),rationale:optionalText(ctx,base+'/rationale.md'),
-        metadata:Object.fromEntries(['layout','palette','typography','density','visualAnchor','tradeoffs'].map(k=>[k,limited(meta[k])])),
-        preview:'/artifacts/directions/'+id+'/index.html'};
+        metadata:Object.fromEntries(['layout','palette','typography','density','visualAnchor','tradeoffs','originality'].map(k=>[k,limited(meta[k])])),
+        referenceIds:Array.isArray(meta.referenceIds)?meta.referenceIds.slice(0,20):[],preview:'/artifacts/directions/'+id+'/index.html'};
     });
 }
 function feedback(ctx) {
@@ -72,7 +73,7 @@ function visualInfo(ctx) {
 export function studioSnapshot(ctx) {
   const tokens=optionalJSON(ctx,'.designflow/tokens.json')??{};
   return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,approvalMode:ctx.config.approvalMode==='enforced'||process.env.DESIGNFLOW_TRUST_POLICY?'enforced':'standard',cycle:ctx.state.cycle},
-    gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
+    references:referenceAssessment(ctx),gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
     prototype:existsFile(ctx,'.designflow/prototype/index.html')?'/artifacts/prototype/index.html':null,
     tokens:{colors:Object.entries(tokens.colors??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)).slice(0,80),typography:tokens.typography??{},spacing:tokens.spacing??{},radii:tokens.radii??{}},
     qa:qaInfo(ctx),visual:visualInfo(ctx),feedback:feedback(ctx),history:(ctx.state.history??[]).slice(-30)};
@@ -145,6 +146,14 @@ export function studio(root,port=4180) {
         const allow=origin+'/artifacts/';
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' "+allow+"; style-src 'unsafe-inline' "+allow+"; img-src data: "+allow+"; font-src "+allow+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin);
         res.setHeader('Content-Type',mime[ext]);return res.end(fs.readFileSync(p));
+      }
+      if(rel.startsWith('/reference-image/')) {
+        const id=rel.slice('/reference-image/'.length);
+        const item=referenceAssessment(ctx,{directions:false}).entries.find(r=>r.id===id);
+        if(!item?.visual)return json(res,404,{error:'Not found'});
+        const asset=safe(root,item.visual.path),bytes=fs.readFileSync(asset);
+        if(sha256(bytes)!==item.visual.sha256)return json(res,404,{error:'Reference image changed'});
+        res.setHeader('Content-Type',mime[path.extname(asset).toLowerCase()]);return res.end(bytes);
       }
       if(rel.startsWith('/visual-baseline/')) {
         const name=rel.slice('/visual-baseline/'.length),report=visualInfo(ctx);

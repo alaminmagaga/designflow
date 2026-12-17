@@ -10,7 +10,7 @@ import {activeProfile,listProfiles,activateIntelligence,creativeAssessment,direc
 import {scan} from '../src/anti-slop.js';
 function fixture(t,profile='general'){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-intelligence-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
-  const ctx=init(root,{profile});
+  const ctx=init(root,{referenceMode:'optional',profile});
   const put=(rel,v)=>{let p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,typeof v==='string'?v:JSON.stringify(v));};
   const brief=()=>put('.designflow/creative-brief.json',{...Object.fromEntries(['audience','primaryTask','brandEvidence','visualObjective','contentStrategy','constraints','antiGenericStrategy'].map(k=>[k,'Synthetic product research evidence for '+k])),states:Object.fromEntries(activeProfile(ctx).requiredStates.map(k=>[k,{status:'planned',evidence:'Synthetic fixture expected state '+k}]))});
   const direction=(id,meta={},html='<main><h1>'+id+'</h1></main>')=>{

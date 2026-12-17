@@ -15,7 +15,7 @@ function fixture(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   fs.writeFileSync(path.join(root,'AGENTS.md'),'Existing policy.\n');
-  const c=init(root,{name:'Test'});
+  const c=init(root,{referenceMode:'optional',name:'Test'});
   const put=(rel,data)=>{const p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data);};
   c.config.sourcePaths=['src'];
   writeJSON(path.join(c.base,'config.json'),c.config);
@@ -113,7 +113,7 @@ test('CLI refuses non-interactive approval and MCP exposes no write tools',t=>{
   const r=spawnSync(process.execPath,[fileURLToPath(cli),'approve','direction','--reviewer','test'],{cwd:f.root,encoding:'utf8'});
   assert.equal(r.status,1);assert.match(r.stderr,/interactive terminal/);
   const m=spawnSync(process.execPath,[fileURLToPath(new URL('../bin/mcp.js',import.meta.url))],{cwd:f.root,encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
-  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,12);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
+  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,14);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
 });
 
 test('contrast pairs calculate WCAG contrast and reject insufficient contrast',t=>{

@@ -20,3 +20,6 @@ In standard mode, the gate verifies a recorded approval and artifact integrity, 
 
 ## Visual regression (v1.4)
 After browser-audit, run visual-analyze and present rendered style findings for human review. If an independently pinned visual baseline exists, run visual-check --require-visual and present differences before seeking implementation approval. Never replace the pinned baseline, hide drift by editing generated reports, or increase a threshold without an independent review. Baseline candidates are created only after implementation approval. Mark repeated logical components using data-designflow-component when appropriate; distinguish intentional variants.
+
+## Reference research (v1.5)
+When the reference gate is enabled, complete brief/research and creative-brief before running reference-plan and reference-init. Inspect primary sources using permitted web/MCP tools. Complete each selected reference's observed principle, application, original departure and date; synthesize product-specific layout, palette, typography and interaction. Associate direction referenceIds and explain originality. Run reference-check and validate direction. Never invent source observations or dates, copy another product's interface identity, or store images without documented permission. Catalog directories are discovery resources only.

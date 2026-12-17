@@ -7,7 +7,7 @@ import {activeProfile} from '../src/intelligence.js';
 export function fixture(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-studio-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
-  const c=init(root,{name:'Studio fixture'});
+  const c=init(root,{referenceMode:'optional',name:'Studio fixture'});
   const put=(rel,value)=>{const p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,typeof value==='string'?value:JSON.stringify(value));};
   const populate=()=>{
     const evidence='Synthetic review fixture evidence, not human approval.';

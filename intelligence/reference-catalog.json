@@ -1,0 +1,642 @@
+[
+  {
+    "id": "govuk-patterns",
+    "title": "GOV.UK service patterns",
+    "publisher": "UK Government",
+    "url": "https://design-system.service.gov.uk/patterns/",
+    "kind": "design-system",
+    "profiles": [
+      "civic-tech",
+      "healthcare",
+      "ngo-institutional",
+      "general",
+      "mobile-low-bandwidth"
+    ],
+    "tags": [
+      "forms",
+      "service",
+      "navigation",
+      "errors",
+      "confirmation"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "content",
+      "accessibility"
+    ],
+    "prompt": "Study the structure of task-based service flows; adapt to the local service, language and audience.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "govuk-check",
+    "title": "GOV.UK check answers",
+    "publisher": "UK Government",
+    "url": "https://design-system.service.gov.uk/patterns/check-answers/",
+    "kind": "pattern",
+    "profiles": [
+      "civic-tech",
+      "healthcare",
+      "enterprise-saas",
+      "ngo-institutional"
+    ],
+    "tags": [
+      "review",
+      "forms",
+      "application",
+      "confirmation"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "content"
+    ],
+    "prompt": "Examine how users can inspect and correct submitted information before committing a consequential action.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "govuk-tasks",
+    "title": "GOV.UK multi-session tasks",
+    "publisher": "UK Government",
+    "url": "https://design-system.service.gov.uk/patterns/complete-multiple-tasks/",
+    "kind": "pattern",
+    "profiles": [
+      "productivity",
+      "civic-tech",
+      "education",
+      "enterprise-saas"
+    ],
+    "tags": [
+      "tasks",
+      "progress",
+      "workflow",
+      "checklist"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "content"
+    ],
+    "prompt": "Investigate task grouping and progress for a multi-session workflow; avoid extending a simple transaction into unnecessary steps.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "govuk-content",
+    "title": "GOV.UK content design",
+    "publisher": "UK Government",
+    "url": "https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/plan-manage-content/understand-content-design/",
+    "kind": "guidance",
+    "profiles": [
+      "civic-tech",
+      "ngo-institutional",
+      "general",
+      "healthcare"
+    ],
+    "tags": [
+      "content",
+      "editorial",
+      "plain-language",
+      "services"
+    ],
+    "axes": [
+      "content",
+      "layout"
+    ],
+    "prompt": "Start with actual information needs and prioritize content accordingly; write original local copy.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "uswds-forms",
+    "title": "USWDS form templates",
+    "publisher": "US General Services Administration",
+    "url": "https://designsystem.digital.gov/form-templates/",
+    "kind": "pattern",
+    "profiles": [
+      "civic-tech",
+      "enterprise-saas",
+      "healthcare",
+      "ngo-institutional",
+      "education"
+    ],
+    "tags": [
+      "forms",
+      "registration",
+      "validation",
+      "accessibility"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "accessibility"
+    ],
+    "prompt": "Examine grouping, sequence and validation placement for accessible forms.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "uswds-language",
+    "title": "USWDS language selection",
+    "publisher": "US General Services Administration",
+    "url": "https://designsystem.digital.gov/patterns/select-a-language/",
+    "kind": "pattern",
+    "profiles": [
+      "civic-tech",
+      "mobile-low-bandwidth",
+      "ngo-institutional",
+      "healthcare",
+      "education"
+    ],
+    "tags": [
+      "multilingual",
+      "language",
+      "localization",
+      "navigation"
+    ],
+    "axes": [
+      "interaction",
+      "accessibility",
+      "content"
+    ],
+    "prompt": "Consider visible language selection, persistence and translated routes; test actual local language labels.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "uswds-principles",
+    "title": "USWDS design principles",
+    "publisher": "US General Services Administration",
+    "url": "https://designsystem.digital.gov/design-principles/",
+    "kind": "guidance",
+    "profiles": [
+      "general",
+      "civic-tech",
+      "ngo-institutional"
+    ],
+    "tags": [
+      "trust",
+      "research",
+      "public",
+      "service"
+    ],
+    "axes": [
+      "content",
+      "accessibility",
+      "interaction"
+    ],
+    "prompt": "Use a user-centred trust and usability approach, not the US government visual identity.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "nhs-patterns",
+    "title": "NHS digital service patterns",
+    "publisher": "NHS England",
+    "url": "https://service-manual.nhs.uk/design-system/patterns",
+    "kind": "pattern",
+    "profiles": [
+      "healthcare",
+      "civic-tech",
+      "mobile-low-bandwidth"
+    ],
+    "tags": [
+      "health",
+      "appointments",
+      "forms",
+      "service"
+    ],
+    "axes": [
+      "layout",
+      "content",
+      "interaction",
+      "accessibility"
+    ],
+    "prompt": "Examine user journey clarity and reassurance in health-related services; localize content and care pathways.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "carbon-data",
+    "title": "Carbon data table specifications",
+    "publisher": "IBM",
+    "url": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table/specifications",
+    "kind": "design-system",
+    "profiles": [
+      "data-analytics",
+      "enterprise-saas",
+      "productivity",
+      "climate-geospatial"
+    ],
+    "tags": [
+      "data",
+      "table",
+      "filters",
+      "dashboard",
+      "records"
+    ],
+    "axes": [
+      "layout",
+      "density",
+      "interaction"
+    ],
+    "prompt": "Study readable data grids, action placement, and information density; design your own columns and visual treatment.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "carbon-color",
+    "title": "Carbon data visualization colors",
+    "publisher": "IBM",
+    "url": "https://www.carbondesignsystem.com/building-blocks/data-visualization/color-palettes",
+    "kind": "design-system",
+    "profiles": [
+      "data-analytics",
+      "climate-geospatial",
+      "enterprise-saas"
+    ],
+    "tags": [
+      "charts",
+      "data",
+      "color",
+      "palette",
+      "legend",
+      "dashboard"
+    ],
+    "axes": [
+      "palette",
+      "accessibility",
+      "density"
+    ],
+    "prompt": "Distinguish categories from ordered values and test contrast; choose an original palette appropriate to the data.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "carbon-type",
+    "title": "Carbon typography strategies",
+    "publisher": "IBM",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/typography/style-strategies",
+    "kind": "design-system",
+    "profiles": [
+      "general",
+      "enterprise-saas",
+      "ngo-institutional",
+      "data-analytics",
+      "productivity"
+    ],
+    "tags": [
+      "typography",
+      "editorial",
+      "hierarchy",
+      "dashboard"
+    ],
+    "axes": [
+      "typography",
+      "density",
+      "layout"
+    ],
+    "prompt": "Separate task-oriented typography from expressive reading layouts; choose fonts and hierarchy fitting the product.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "atlassian-type",
+    "title": "Atlassian typography foundation",
+    "publisher": "Atlassian",
+    "url": "https://atlassian.design/foundations/typography/",
+    "kind": "design-system",
+    "profiles": [
+      "enterprise-saas",
+      "productivity",
+      "data-analytics",
+      "ai-assistant",
+      "general"
+    ],
+    "tags": [
+      "typography",
+      "labels",
+      "hierarchy",
+      "workspace"
+    ],
+    "axes": [
+      "typography",
+      "density",
+      "accessibility"
+    ],
+    "prompt": "Study roles and readability, not proprietary typefaces or exact sizes.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "atlassian-space",
+    "title": "Atlassian spacing foundation",
+    "publisher": "Atlassian",
+    "url": "https://atlassian.design/foundations/spacing/",
+    "kind": "design-system",
+    "profiles": [
+      "enterprise-saas",
+      "productivity",
+      "education",
+      "general"
+    ],
+    "tags": [
+      "spacing",
+      "density",
+      "layout",
+      "responsive"
+    ],
+    "axes": [
+      "layout",
+      "density"
+    ],
+    "prompt": "Learn how a deliberate spacing scale supports grouping and responsive density; choose your own scale.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "atlassian-foundations",
+    "title": "Atlassian design foundations",
+    "publisher": "Atlassian",
+    "url": "https://atlassian.design/resources/",
+    "kind": "design-system",
+    "profiles": [
+      "general",
+      "enterprise-saas",
+      "productivity",
+      "ai-assistant"
+    ],
+    "tags": [
+      "tokens",
+      "surfaces",
+      "color",
+      "elevation",
+      "typography"
+    ],
+    "axes": [
+      "palette",
+      "typography",
+      "layout"
+    ],
+    "prompt": "Consider semantic surfaces and cohesive visual roles without adopting the product branding.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "maplibre-examples",
+    "title": "MapLibre interactive map examples",
+    "publisher": "MapLibre",
+    "url": "https://maplibre.org/maplibre-gl-js/docs/examples/",
+    "kind": "technical-example",
+    "profiles": [
+      "climate-geospatial",
+      "data-analytics",
+      "civic-tech"
+    ],
+    "tags": [
+      "maps",
+      "geospatial",
+      "layers",
+      "legend",
+      "markers",
+      "localization"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "palette",
+      "accessibility"
+    ],
+    "prompt": "Study layer and annotation behavior and map/task context; map imagery and tiles have separate terms.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "hax",
+    "title": "HAX human-AI interaction guidelines",
+    "publisher": "Microsoft Research",
+    "url": "https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/",
+    "kind": "research-guidance",
+    "profiles": [
+      "ai-assistant",
+      "healthcare",
+      "education",
+      "enterprise-saas"
+    ],
+    "tags": [
+      "ai",
+      "assistant",
+      "errors",
+      "uncertainty",
+      "feedback"
+    ],
+    "axes": [
+      "interaction",
+      "content",
+      "accessibility"
+    ],
+    "prompt": "Plan for expectations, uncertainty, correction and recovery with original task-specific controls.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "wcag",
+    "title": "WCAG 2.2",
+    "publisher": "W3C",
+    "url": "https://www.w3.org/TR/WCAG22/",
+    "kind": "standard",
+    "profiles": [
+      "general",
+      "civic-tech",
+      "healthcare",
+      "education",
+      "mobile-low-bandwidth",
+      "ngo-institutional",
+      "enterprise-saas",
+      "productivity",
+      "climate-geospatial",
+      "data-analytics",
+      "ai-assistant"
+    ],
+    "tags": [
+      "accessibility",
+      "contrast",
+      "keyboard",
+      "focus"
+    ],
+    "axes": [
+      "palette",
+      "interaction",
+      "accessibility"
+    ],
+    "prompt": "Choose applicable accessibility criteria and verify them with real users and tests.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "wai-tutorials",
+    "title": "WAI web accessibility tutorials",
+    "publisher": "W3C",
+    "url": "https://www.w3.org/WAI/tutorials/",
+    "kind": "guidance",
+    "profiles": [
+      "general",
+      "civic-tech",
+      "healthcare",
+      "education",
+      "ngo-institutional",
+      "mobile-low-bandwidth"
+    ],
+    "tags": [
+      "accessibility",
+      "forms",
+      "images",
+      "tables"
+    ],
+    "axes": [
+      "accessibility",
+      "content",
+      "interaction"
+    ],
+    "prompt": "Study accessible structures for actual content and controls.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "webdev-responsive",
+    "title": "web.dev responsive design course",
+    "publisher": "Google",
+    "url": "https://web.dev/learn/design/",
+    "kind": "guidance",
+    "profiles": [
+      "general",
+      "mobile-low-bandwidth",
+      "education",
+      "ngo-institutional",
+      "healthcare",
+      "productivity"
+    ],
+    "tags": [
+      "responsive",
+      "mobile",
+      "layout",
+      "internationalization"
+    ],
+    "axes": [
+      "layout",
+      "typography",
+      "accessibility"
+    ],
+    "prompt": "Review fluid layouts, writing modes, responsive imagery and adaptation across viewport sizes.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "moodle-design",
+    "title": "Moodle design system resources",
+    "publisher": "Moodle",
+    "url": "https://moodledev.io/general/designsystem/getting-started",
+    "kind": "design-system",
+    "profiles": [
+      "education",
+      "productivity"
+    ],
+    "tags": [
+      "education",
+      "learning",
+      "course",
+      "assessment"
+    ],
+    "axes": [
+      "layout",
+      "interaction",
+      "content"
+    ],
+    "prompt": "Explore learner and educator task flows; create original components for the actual learning context.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "designmd-app",
+    "title": "designmd.app directory",
+    "publisher": "designmd.app",
+    "url": "https://designmd.app/",
+    "kind": "directory",
+    "profiles": [
+      "general",
+      "enterprise-saas",
+      "productivity",
+      "ai-assistant"
+    ],
+    "tags": [
+      "design.md",
+      "reference",
+      "inspiration",
+      "discovery"
+    ],
+    "axes": [
+      "layout",
+      "palette",
+      "typography"
+    ],
+    "prompt": "Discover sources, then visit the actual first-party page; never import brand-specific styles as an original design.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "awesome-design-md",
+    "title": "Awesome DESIGN.md",
+    "publisher": "VoltAgent",
+    "url": "https://github.com/voltagent/awesome-design-md",
+    "kind": "directory",
+    "profiles": [
+      "general",
+      "enterprise-saas",
+      "productivity",
+      "ai-assistant"
+    ],
+    "tags": [
+      "design.md",
+      "reference",
+      "inspiration",
+      "discovery"
+    ],
+    "axes": [
+      "layout",
+      "palette",
+      "typography"
+    ],
+    "prompt": "Use this as an index; brand analyses are not permission to reproduce a brand or its assets.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  },
+  {
+    "id": "official-design-md",
+    "title": "Official DESIGN.md tracker",
+    "publisher": "VoltAgent",
+    "url": "https://github.com/voltagent/official-design-md",
+    "kind": "directory",
+    "profiles": [
+      "general",
+      "enterprise-saas",
+      "productivity",
+      "ai-assistant"
+    ],
+    "tags": [
+      "design.md",
+      "first-party",
+      "reference",
+      "discovery"
+    ],
+    "axes": [
+      "layout",
+      "palette",
+      "typography"
+    ],
+    "prompt": "Find first-party sources and independently check attribution and terms; do not copy the proprietary visual identity.",
+    "use": "reference-only",
+    "sourceReview": "2026-12-17"
+  }
+]

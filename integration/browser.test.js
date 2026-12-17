@@ -30,7 +30,7 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   fs.writeFileSync(path.join(root,'package.json'),'{"private":true}');
   const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8'});
   const put=(rel,content)=>{const p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,content);};
-  assert.equal(run('init','--name','Community directory','--profile','civic-tech').status,0);
+  assert.equal(run('init','--name','Community directory','--profile','civic-tech','--reference-mode','optional').status,0);
   let c=context(root);
   c.config.sourcePaths=['src'];
   writeJSON(path.join(c.base,'config.json'),c.config);

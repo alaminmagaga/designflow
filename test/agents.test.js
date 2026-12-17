@@ -11,7 +11,7 @@ import {providerList,getProvider,mcpConfig,planProviders,providerStatus} from '.
 function fixture(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-agent-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
-  return {root,ctx:init(root,{name:'Provider fixture',profile:'civic-tech'})};
+  return {root,ctx:init(root,{referenceMode:'optional',name:'Provider fixture',profile:'civic-tech'})};
 }
 test('bundled skills have standard frontmatter, unique IDs and stage contracts',()=>{
   const all=skillList();assert.equal(all.length,12);
@@ -109,8 +109,8 @@ test('native MCP project root selection and new read-only tools work via stdio',
   const r=spawnSync(process.execPath,[mcp,'--project',root],{cwd:os.tmpdir(),encoding:'utf8',input:reqs.map(JSON.stringify).join('\n')+'\n'});
   assert.equal(r.status,0,r.stderr);
   const lines=r.stdout.trim().split('\n').map(JSON.parse);
-  assert.equal(lines[0].result.serverInfo.version,'1.4.0');
-  assert.equal(lines[1].result.tools.length,12);
+  assert.equal(lines[0].result.serverInfo.version,'1.5.0');
+  assert.equal(lines[1].result.tools.length,14);
   assert.ok(lines[1].result.tools.every(t=>!/(approve|install|write|connect)/.test(t.name)));
   assert.equal(JSON.parse(lines[2].result.content[0].text).profile,'civic-tech');
   assert.match(lines[3].result.content[0].text,/name: designflow-research/);

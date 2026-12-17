@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {activateIntelligence,getProfile,directionAssessment} from './intelligence.js';
 import {installSkills} from './agents.js';
+import {referenceAssessment} from './references.js';
 import {trustPolicy,verifySigned,makeRequest,sha256} from './trust.js';
 const templateRoot = fileURLToPath(new URL('../templates/', import.meta.url));
 export const modes = ['greenfield','brownfield','feature','redesign','quick-change','audit-only','design-only','extraction'];
@@ -65,16 +66,17 @@ function create(p,content) {
   fs.mkdirSync(path.dirname(p),{recursive:true});
   try {fs.writeFileSync(p,content,{flag:'wx'});} catch(e) {if(e.code!=='EEXIST') throw e;}
 }
-export function init(root,{name=path.basename(root),mode='greenfield',profile='general'}={}) {
+export function init(root,{name=path.basename(root),mode='greenfield',profile='general',referenceMode='required'}={}) {
   root=fs.realpathSync(root);
   if (!modes.includes(mode)) throw new Error('Unknown mode: '+mode);
   getProfile(profile);
+  if(!['required','optional'].includes(referenceMode))throw new Error('Invalid reference mode');
   const base=safe(root,'.designflow');
   if (fs.existsSync(base)) throw new Error('.designflow already exists; use status or new-cycle');
   for(const rel of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','rules.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json','WORKFLOW.md','ANTI-SLOP.md','INTEGRATIONS.md','AGENT.md'])
     create(safe(root,'.designflow/'+rel),fs.readFileSync(path.join(templateRoot,rel)));
   for(const dir of ['directions','prototype','qa','archive']) fs.mkdirSync(safe(root,'.designflow/'+dir),{recursive:true});
-  writeJSON(path.join(base,'config.json'),{version:1,hashVersion:2,projectId:crypto.randomUUID(),approvalMode:'standard',name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
+  writeJSON(path.join(base,'config.json'),{version:1,hashVersion:2,projectId:crypto.randomUUID(),approvalMode:'standard',...(referenceMode==='required'?{referenceVersion:1}:{}),name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
   writeJSON(path.join(base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
   const block='\n<!-- designflow:start -->\nRead .designflow/AGENT.md and .designflow/WORKFLOW.md before any UI changes. Follow its approval gates; never approve on behalf of a user.\n<!-- designflow:end -->\n';
   for(const file of ['AGENTS.md','CLAUDE.md']) {
@@ -107,6 +109,7 @@ export function required(ctx,stage) {
     if(!assessment.pass)throw new Error(assessment.issues.join('; '));
     paths.push(prefix+'intelligence.json',prefix+'creative-brief.json',prefix+'DESIGN-INTELLIGENCE.md');
   }
+  if(stage==='direction'&&config.referenceVersion){const evidence=referenceAssessment(ctx);if(!evidence.pass)throw new Error(evidence.issues.join('; '));paths.push(prefix+'reference-board.json',...evidence.assets);}
   if(stage==='specification') {
     nonempty(root,prefix+'prototype/index.html');
     const tokens=readJSON(safe(root,prefix+'tokens.json'));
@@ -264,6 +267,8 @@ export function newCycle(ctx) {
   for(const n of ['directions','prototype','qa']) {fs.rmSync(safe(ctx.root,'.designflow/'+n),{recursive:true});fs.mkdirSync(safe(ctx.root,'.designflow/'+n));}
   for(const n of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json',...(ctx.config.intelligenceVersion?['creative-brief.json']:[])]) fs.copyFileSync(path.join(templateRoot,n),safe(ctx.root,'.designflow/'+n));
   fs.rmSync(safe(ctx.root,'.designflow/studio-feedback.json'),{force:true});
+  fs.rmSync(safe(ctx.root,'.designflow/reference-board.json'),{force:true});
+  fs.rmSync(safe(ctx.root,'.designflow/reference-assets'),{recursive:true,force:true});
   fs.rmSync(safe(ctx.root,'.designflow/visual-reports'),{recursive:true,force:true});
   writeJSON(path.join(ctx.base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
 }

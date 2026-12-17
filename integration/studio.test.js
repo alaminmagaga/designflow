@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {fixture} from '../test/studio-fixture.js';
+import {initReferenceBoard} from '../src/references.js';
 import {studio} from '../src/studio.js';
 import {context,stageHash,status} from '../src/workflow.js';
 test('Studio live browser: responsive directions, feedback and hash-bound approval', {timeout:60000},async t=>{
@@ -39,6 +40,11 @@ test('Studio live browser: responsive directions, feedback and hash-bound approv
     assert.equal(await page.locator('#prepare').isDisabled(),true);
     await page.getByRole('button',{name:/Implementation review/}).click();
     await page.getByText('No prototype reference available.').waitFor();
+    assert.equal(await page.locator('#prepare').isDisabled(),true);
+    initReferenceBoard(f.c,'forms',6);
+    await page.reload();
+    await page.getByRole('heading',{name:'Reference board'}).waitFor();
+    await page.getByText(/0 reviewed · Needs evidence/).waitFor();
     assert.equal(await page.locator('#prepare').isDisabled(),true);
   } finally{await browser.close();}
 });
