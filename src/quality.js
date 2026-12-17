@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { files,safe,readJSON,sourceDigest,writeJSON } from './workflow.js';
+import { files,safe,readJSON,sourceDigest,writeJSON,browserEvidence } from './workflow.js';
 export const categories=['identity','hierarchy','layout','color','typography','imagery','copy','interaction','accessibility','responsiveness'];
 export function review(ctx,stage) {
   const data=readJSON(safe(ctx.root,'.designflow/reviews/'+stage+'.json'));
@@ -14,10 +14,10 @@ export function review(ctx,stage) {
     else score+=item.score;
   }
   if(score<min) issues.push('Visual review score '+score+' below '+min);
-  if(data.blockers?.length!==0) issues.push('Resolve all review blockers');
+  if(!Array.isArray(data.blockers)||data.blockers.length!==0) issues.push('Resolve all review blockers');
   return {score,issues,pass:issues.length===0};
 }
-const sourceExt=/\.(html?|css|scss|sass|less|jsx|tsx|vue|svelte|astro)$/i;
+const sourceExt=/\.(html?|css|scss|sass|less|js|ts|jsx|tsx|vue|svelte|astro)$/i;
 export function scan(ctx,paths) {
   const rules=readJSON(safe(ctx.root,'.designflow/rules.json'));
   const known=new Set(['raw-color','gradient','glow','decorative-badge','emoji-icon','font-count','missing-img-alt','empty-button','motion','card-density']);
@@ -92,11 +92,10 @@ export function validateStage(ctx,stage) {
 export function audit(ctx) {
   const source=scan(ctx,ctx.config.sourcePaths);
   const visual=review(ctx,'implementation');
-  const browserPath=safe(ctx.root,'.designflow/qa/browser.json');
-  const browser=fs.existsSync(browserPath)?readJSON(browserPath):null;
-  const browserPass=browser?.pass===true&&browser.sourceDigest===sourceDigest(ctx);
+  const browserDigest=browserEvidence(ctx);
+  const browserPass=Boolean(browserDigest);
   const contrast=tokenContrast(ctx);
-  const report={...source,visual,contrast,browser:browserPass?'passed':'missing, failed or stale',sourceDigest:sourceDigest(ctx),blocking:source.blocking+visual.issues.length+contrast.issues.length+(browserPass?0:1),generatedAt:new Date().toISOString()};
+  const report={...source,visual,contrast,browserDigest,browser:browserPass?'passed':'missing, failed or stale',sourceDigest:sourceDigest(ctx),blocking:source.blocking+visual.issues.length+contrast.issues.length+(browserPass?0:1),generatedAt:new Date().toISOString()};
   report.pass=report.blocking===0;
   writeJSON(safe(ctx.root,'.designflow/qa/report.json'),report);
   return report;

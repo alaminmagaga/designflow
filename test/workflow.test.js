@@ -34,7 +34,9 @@ function fill(f,stage) {
   } else {
     f.put('.designflow/changes.md','Implemented approved screen.');
     f.put('.designflow/qa/manual.md','Keyboard and layout checks recorded.');
-    f.put('.designflow/qa/browser.json',JSON.stringify({pass:true,sourceDigest:sourceDigest(f.c)}));
+    const pages=[390,768,1440].map(width=>({url:'http://localhost:3000/',viewport:{width},screenshot:'page-0-'+width+'.png'}));
+    for(const page of pages) f.put('.designflow/qa/'+page.screenshot,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZcAAAAASUVORK5CYII=','base64'));
+    f.put('.designflow/qa/browser.json',JSON.stringify({pass:true,sourceDigest:sourceDigest(f.c),pages,findings:[]}));
     audit(f.c);
   }
 }
@@ -111,4 +113,21 @@ test('contrast pairs calculate WCAG contrast and reject insufficient contrast',t
   const p=path.join(f.c.base,'tokens.json');
   const tokens=JSON.parse(fs.readFileSync(p,'utf8'));tokens.colors.primary='#aaaaaa';
   writeJSON(p,tokens);assert.equal(tokenContrast(f.c).pass,false);
+});
+
+test('missing or replaced browser screenshots invalidate final gate even when a prior audit passed',t=>{
+  const f=fixture(t);fill(f,'direction');approve(f,'direction');fill(f,'specification');approve(f,'specification');fill(f,'implementation');approve(f,'implementation');
+  fs.unlinkSync(path.join(f.c.base,'qa/page-0-390.png'));
+  assert.equal(status(f.c)[2].status,'stale');
+  assert.throws(()=>stageHash(f.c,'implementation'));
+  assert.equal(audit(f.c).pass,false);
+});
+test('empty source files do not reject a legitimate implementation',t=>{
+  const f=fixture(t);fill(f,'direction');approve(f,'direction');fill(f,'specification');approve(f,'specification');
+  f.put('src/__init__.py','');fill(f,'implementation');assert.doesNotThrow(()=>approve(f,'implementation'));
+});
+test('dangling symlinks cannot be written through',t=>{
+  const f=fixture(t);
+  fs.symlinkSync(path.join(f.root,'nonexistent'),path.join(f.root,'dangling'));
+  assert.throws(()=>safe(f.root,'dangling'),/Symlinks/);
 });

@@ -1,0 +1,27 @@
+# DesignFlow 1.0.1 validation
+
+The regression suite exercises isolated temporary projects; it does not approve an actual user's design or certify accessibility. The representative browser fixture is a fictional civic service directory with three directions, an approved-form test fixture, a responsive search form, and a deliberately broken variant.
+
+## Verified locally
+
+- Core suite: 12 tests on Node 20, 22 and 24.
+- Live Chromium/Playwright/axe integration: 1 end-to-end test on Node 24, using a local Chromium executable. All three viewport widths (390, 768, 1440) successfully capture screenshots and pass automated axe checks for the good fixture.
+- Real keyboard interaction: Tab to search, enter a query, Tab to search button, Enter submits; result count and visible rows verified.
+- Negative case: intentional unnamed button and horizontal overflow detected by live browser audit; stale implementation approval rejected.
+- Revision clears subsequent approvals. Missing/replaced screenshots invalidate evidence. Empty source files are allowed. Dangling symlinks are refused.
+- The core package has no runtime package dependencies. The browser test has development dependencies.
+
+## Reproduce
+
+```sh
+npm run check
+npm ci
+npx playwright install chromium --only-shell
+npm run test:browser
+```
+
+If Chromium is already installed, set DESIGNFLOW_CHROMIUM_PATH to its trusted executable path before running the browser test or the audit. Playwright/axe dependency requirements may differ from the dependency-free core's Node 20 minimum.
+
+## Remaining limitations
+
+The first GitHub Actions run reported failure; job steps/logs were unavailable, so the cause was not established. The updated CI independently runs the core Node matrix and browser test. Local passing tests do not imply a successful hosted run, production-app pilot, visual originality certification, or human approval. Approval state remains local filesystem evidence; enforce independent PR review and trusted branch rules for stronger governance.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import {parseArgs} from 'node:util';
 import {createInterface} from 'node:readline/promises';
 import {init,context,status,stageHash,record,reject,assertPrior,newCycle} from '../src/workflow.js';
@@ -24,7 +25,7 @@ const requirePass=x=>{print(x);if(!x.pass)process.exitCode=1;};
 async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
-  if(command==='--version'){console.log('1.0.0');return;}
+  if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
   const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'}}});
   const stage=positionals[0];
   if(command==='init'){const c=init(process.cwd(),values);console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}

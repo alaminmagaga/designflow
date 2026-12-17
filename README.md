@@ -48,7 +48,7 @@ Static heuristics scan common UI source files for raw colors, gradients, glow, g
 
 ## Browser QA
 
-In the consuming project:
+In the consuming project (Node 22.12+ is recommended for current axe development dependencies):
 
 ```sh
 npm install -D playwright @axe-core/playwright
@@ -58,7 +58,7 @@ designflow browser-audit http://localhost:3000/ http://localhost:3000/dashboard
 designflow audit
 ```
 
-Browser runner captures screenshots at 390, 768 and 1440px, checks page errors/HTTP failure, vertical-page horizontal overflow and WCAG 2.0/2.1 AA tagged axe checks. It blocks missing/stale/failed browser evidence. It does not perform authenticated scenario automation or visual regression comparisons; add project-specific Playwright tests, keyboard, screen reader and device testing. Local URLs only; use non-sensitive test accounts/data.
+Browser runner requires fresh successful evidence for every audited page at all three widths. Removing or changing screenshots invalidates approval; rerun browser-audit and audit. It captures screenshots at 390, 768 and 1440px, checks page errors/HTTP failure, vertical-page horizontal overflow and WCAG 2.0/2.1 AA tagged axe checks. It blocks missing/stale/failed browser evidence. It does not perform authenticated scenario automation or visual regression comparisons; add project-specific Playwright tests, keyboard, screen reader and device testing. Local URLs only; use non-sensitive test accounts/data.
 
 ## MCP
 
@@ -86,6 +86,10 @@ Approval hashes detect changed evidence and source. Interactive confirmation is 
 ```sh
 npm run check
 npm pack --dry-run
+# Optional browser integration test (Node 24 recommended)
+npm ci
+npx playwright install chromium --only-shell
+npm run test:browser
 ```
 
 The core is portable dependency-free JavaScript (ES modules). Optional browser packages are installed in the consuming project. The framework delegates visual generation to the user's coding/design agent, and works without a commercial design tool.

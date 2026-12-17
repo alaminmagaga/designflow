@@ -23,7 +23,7 @@ export function safe(root, rel) {
   let cur = root;
   for (const bit of path.relative(root,p).split(path.sep).filter(Boolean)) {
     cur = path.join(cur,bit);
-    if (fs.existsSync(cur) && fs.lstatSync(cur).isSymbolicLink()) throw new Error('Symlinks are not allowed: '+rel);
+    try { if (fs.lstatSync(cur).isSymbolicLink()) throw new Error('Symlinks are not allowed: '+rel); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   }
   return p;
 }
@@ -93,7 +93,7 @@ export function required(ctx,stage) {
   if(stage==='specification') {
     nonempty(root,prefix+'prototype/index.html');
     const tokens=readJSON(safe(root,prefix+'tokens.json'));
-    if(!tokens.colors || !Object.keys(tokens.colors).length || !tokens.typography || !tokens.spacing || !tokens.radii) throw new Error('Complete tokens.json: colors, typography, spacing, radii required');
+    if(!tokens.colors || !Object.keys(tokens.colors).length || !tokens.typography || !Object.keys(tokens.typography).length || !tokens.spacing || !Object.keys(tokens.spacing).length || !tokens.radii || !Object.keys(tokens.radii).length) throw new Error('Complete tokens.json: colors, typography, spacing, radii required');
   }
   if(stage==='implementation') {
     nonempty(root,prefix+'qa/report.json');
@@ -102,14 +102,15 @@ export function required(ctx,stage) {
     const report=readJSON(safe(root,prefix+'qa/report.json'));
     if(report.pass!==true || report.blocking!==0) throw new Error('QA report must pass without blocking findings');
     if(report.sourceDigest!==sourceDigest(ctx)) throw new Error('QA is stale for current source; run audit again');
-    paths.push(...config.sourcePaths);
+    const currentBrowserDigest=browserEvidence(ctx);
+    if(!currentBrowserDigest || report.browserDigest!==currentBrowserDigest) throw new Error('Browser evidence is missing, failed, or changed; run browser-audit and audit again');
   }
   for(const rel of paths) {
     const entries=files(root,rel);
     if(!entries.length) throw new Error('Empty artifact directory: '+rel);
     for(const p of entries) nonempty(root,p);
   }
-  return [...paths,prefix+'config.json',prefix+'rules.json',prefix+'reviews/'+stage+'.json'];
+  return [...paths,...(stage==='implementation'?config.sourcePaths:[]),prefix+'config.json',prefix+'rules.json',prefix+'reviews/'+stage+'.json'];
 }
 function nonempty(root,p) {
   const data=fs.readFileSync(safe(root,p));
@@ -123,6 +124,24 @@ export function sourceDigest(ctx) {
     if(p===ctx.root || p===ctx.base || p.startsWith(ctx.base+path.sep) || ctx.base.startsWith(p+path.sep) || /(^|\/)(\.git|node_modules)(\/|$)/.test(rel)) throw new Error('Use explicit source paths, excluding workflow and dependencies: '+rel);
   }
   return digest(ctx.root,ctx.config.sourcePaths);
+}
+export function browserEvidence(ctx) {
+  try {
+    const rel='.designflow/qa/browser.json';
+    const report=readJSON(safe(ctx.root,rel));
+    if(report.pass!==true || report.sourceDigest!==sourceDigest(ctx) || !Array.isArray(report.findings) || report.findings.length || !Array.isArray(report.pages) || !report.pages.length) return null;
+    const groups=new Map(), screenshots=new Set();
+    for(const p of report.pages) {
+      if(typeof p.url!=='string'||![390,768,1440].includes(p.viewport?.width)||!/^page-\d+-(390|768|1440)\.png$/.test(p.screenshot)||screenshots.has(p.screenshot)) return null;
+      screenshots.add(p.screenshot);
+      const file=safe(ctx.root,'.designflow/qa/'+p.screenshot);
+      if(!fs.readFileSync(file).subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return null;
+      if(!groups.has(p.url))groups.set(p.url,new Set());
+      groups.get(p.url).add(p.viewport.width);
+    }
+    if([...groups.values()].some(widths=>widths.size!==3)||report.pages.length!==groups.size*3) return null;
+    return digest(ctx.root,[rel,...[...screenshots].map(p=>'.designflow/qa/'+p)]);
+  } catch { return null; }
 }
 export function stageHash(ctx,stage) {
   const index=stages.indexOf(stage);
@@ -166,6 +185,7 @@ export function reject(ctx,stage,reason) {
   writeJSON(path.join(ctx.base,'state.json'),ctx.state);
 }
 export function newCycle(ctx) {
+  if(!/^[0-9a-f-]{36}$/i.test(ctx.state.cycle)) throw new Error('Invalid cycle identifier');
   const archive=safe(ctx.root,'.designflow/archive/'+ctx.state.cycle);
   if(fs.existsSync(archive)) throw new Error('Cycle archive already exists');
   fs.mkdirSync(archive,{recursive:true});

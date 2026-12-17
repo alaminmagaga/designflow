@@ -28,7 +28,7 @@ for await(const line of rl) {
   let result;
   try {
     switch(m.method) {
-      case 'initialize':result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18'].includes(m.params?.protocolVersion)?m.params.protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'designflow',version:'1.0.0'}};break;
+      case 'initialize':result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18'].includes(m.params?.protocolVersion)?m.params.protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'designflow',version:JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version}};break;
       case 'ping':result={};break;
       case 'tools/list':result={tools};break;
       case 'tools/call':try{const data=call(m.params.name,m.params.arguments??{});result={content:[{type:'text',text:typeof data==='string'?data:JSON.stringify(data,null,2)}]};}catch(e){result={isError:true,content:[{type:'text',text:e.message}]};}break;

@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {init,context,record,stageHash,status,writeJSON,sourceDigest} from '../src/workflow.js';
+import {audit,categories,validateStage} from '../src/quality.js';
+import {browserAudit} from '../src/browser.js';
+import {chromium} from 'playwright';
+const repo=fileURLToPath(new URL('../',import.meta.url));
+const cli=path.join(repo,'bin/designflow.js');
+const fixturePage=(style='directory')=>{
+  const styles={
+    directory:'body{background:#f4f3ed;color:#19362d;font-family:system-ui}main{max-width:800px;margin:auto;padding:24px}li{border-bottom:1px solid #849489;padding:12px 0}',
+    editorial:'body{background:#fff;color:#202020;font-family:Georgia}main{max-width:640px;margin:auto;padding:24px;border-top:8px solid #774822}li{padding:16px 0}',
+    compact:'body{background:#eaf0f3;color:#142c3b;font-family:system-ui}main{max-width:720px;margin:auto;padding:16px}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}li{padding:12px;border:1px solid #667d89}'
+  };
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Community service directory</title><style>*{box-sizing:border-box}body{margin:0} ${styles[style]} input,button{font:inherit;padding:12px;max-width:100%}button{background:#19362d;color:#fff;border:0} input{border:1px solid #667d89} label{display:block;margin-bottom:8px}form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}h1{line-height:1.2}a{color:inherit} :focus-visible{outline:3px solid #9a4a0b;outline-offset:3px}</style></head><body><main><h1>Find community services</h1><p>Search this fictional public-service directory by service name.</p><form><div><label for="search">Service name</label><input id="search" name="search" type="search"></div><button type="submit">Search</button></form><p id="count" role="status">3 services</p><ul><li>Public library</li><li>Community learning centre</li><li>Citizen support desk</li></ul></main><script>document.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const q=document.querySelector('#search').value.toLowerCase();let n=0;for(const li of document.querySelectorAll('li')){li.hidden=!li.textContent.toLowerCase().includes(q);if(!li.hidden)n++;}document.querySelector('#count').textContent=n+(n===1?' service':' services');});</script></body></html>`;
+};
+test('CLI workflow and live Chromium/axe quality gates on a representative civic directory', {timeout:120000}, async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-integration-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  fs.symlinkSync(path.join(repo,'node_modules'),path.join(root,'node_modules'),'junction');
+  fs.writeFileSync(path.join(root,'package.json'),'{"private":true}');
+  const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8'});
+  const put=(rel,content)=>{const p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,content);};
+  assert.equal(run('init','--name','Community directory').status,0);
+  let c=context(root);
+  c.config.sourcePaths=['src'];
+  writeJSON(path.join(c.base,'config.json'),c.config);
+  c=context(root);
+  const score=stage=>put('.designflow/reviews/'+stage+'.json',JSON.stringify({categories:Object.fromEntries(categories.map(k=>[k,{score:9,evidence:'Synthetic test fixture evidence only; not a human design evaluation'}])),blockers:[]}));
+  // The test uses internal record() only in this disposable fixture; no actual human approval is simulated in a real project.
+  const fixtureApprove=stage=>record(c,stage,{hash:stageHash(c,stage),reviewer:'Regression fixture (not human approval)',selected:'directory'});
+  assert.equal(run('gate','specification').status,1);
+  const docs={brief:'Fictional civic directory; search local service names with a simple accessible form.',research:'Synthetic validation fixture. No actual field research claimed.',references:'Original CSS patterns authored for the integration fixture; no external references.'};
+  for(const [n,value] of Object.entries(docs))put('.designflow/'+n+'.md',value);
+  for(const slug of ['directory','editorial','compact']){
+    put('.designflow/directions/'+slug+'/index.html',fixturePage(slug));
+    put('.designflow/directions/'+slug+'/rationale.md','Fixture direction: '+slug+'; test distinct visual treatment.');
+  }
+  score('direction');assert.equal(run('validate','direction').status,0);fixtureApprove('direction');
+  for(const n of ['DESIGN','flows','components','implementation-plan'])put('.designflow/'+n+'.md','Selected directory concept; search by name with keyboard-operable form and result count.');
+  put('.designflow/prototype/index.html',fixturePage());
+  put('.designflow/tokens.json',JSON.stringify({colors:{text:'#19362d',surface:'#f4f3ed'},contrastPairs:[{foreground:'text',background:'surface'}],typography:{body:'system-ui'},spacing:{m:12},radii:{none:0}}));
+  score('specification');assert.equal(run('validate','specification').status,0);fixtureApprove('specification');
+  assert.equal(run('gate','specification').status,0);
+  put('src/index.html',fixturePage());
+  const server=http.createServer((_,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'src/index.html')));});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url='http://127.0.0.1:'+server.address().port+'/';
+  const good=await browserAudit(c,[url]);
+  assert.equal(good.pass,true,JSON.stringify(good.findings));assert.equal(good.pages.length,3);
+  const browser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    await page.goto(url);await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('id'),'search');
+    await page.keyboard.type('library');await page.keyboard.press('Tab');await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#count').textContent(),'1 service');
+    assert.equal(await page.locator('li:visible').count(),1);
+  } finally {await browser.close();}
+  score('implementation');put('.designflow/qa/manual.md','Fixture keyboard interaction tested by real browser; human review not claimed.');
+  put('.designflow/changes.md','Implemented the synthetic directory fixture.');
+  assert.equal(audit(c).pass,true);assert.equal(validateStage(c,'implementation').pass,true);fixtureApprove('implementation');
+  assert.equal(run('gate','implementation').status,0);
+  // Introduce an accessible-name violation and horizontal overflow in production.
+  put('src/index.html',fixturePage().replace('</main>','<div style="width:2000px">Overflow test</div><button></button></main>'));
+  assert.equal(run('gate','implementation').status,1);
+  const bad=await browserAudit(c,[url]);
+  assert.equal(bad.pass,false);
+  assert.ok(bad.findings.some(x=>x.overflow));
+  assert.ok(bad.findings.some(x=>x.violations?.some(v=>v.id==='button-name')));
+  assert.equal(audit(c).pass,false);
+  assert.equal(status(c)[2].status,'stale');
+  assert.equal(run('reject','direction','--reason','Synthetic revision test').status,0);
+  assert.deepEqual(status(context(root)).map(x=>x.status),['pending','pending','pending']);
+});
