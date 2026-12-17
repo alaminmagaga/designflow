@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {fixture} from '../test/studio-fixture.js';
+import {studio} from '../src/studio.js';
+import {context,stageHash,status} from '../src/workflow.js';
+test('Studio live browser: responsive directions, feedback and hash-bound approval', {timeout:60000},async t=>{
+  const f=fixture(t);f.populate();
+  const server=studio(f.root,0);await new Promise(resolve=>server.once('listening',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const browser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
+  try{
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.locator('iframe').nth(2).waitFor();
+    assert.equal(await page.locator('iframe').count(),3);
+    await page.getByRole('button',{name:'Mobile 390'}).click();
+    await page.locator('iframe').first().waitFor();
+    assert.equal(await page.locator('iframe').first().getAttribute('width'),'390');
+    const detail=page.frameLocator('iframe').first();
+    await detail.getByRole('heading',{name:'Direction a'}).waitFor();
+    await page.getByRole('button',{name:'Select b',exact:true}).click();
+    await page.getByRole('button',{name:'Show selected only'}).click();
+    assert.equal(await page.locator('iframe').count(),1);
+    await page.frameLocator('iframe').getByRole('heading',{name:'Direction b'}).waitFor();
+    await page.getByLabel('Reviewer name').fill('Reviewer fixture');
+    await page.getByLabel('Feedback type').selectOption('revision');
+    await page.getByLabel('Feedback',{exact:true}).fill('Adjust the layout spacing.');
+    await page.locator('#feedback-form button').click();
+    await page.getByText('Adjust the layout spacing.',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Prepare approval command'}).click();
+    await page.locator('#command').waitFor();
+    assert.match(await page.locator('#command').inputValue(),/--selected b --expected-hash /);
+    assert.ok((await page.locator('#command').inputValue()).endsWith(stageHash(context(f.root),'direction')));
+    assert.deepEqual(status(context(f.root)).map(x=>x.status),['pending','pending','pending']);
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.getByRole('button',{name:/Design specification/}).click();
+    await page.getByText('No specification prototype yet.').waitFor();
+    assert.equal(await page.locator('#prepare').isDisabled(),true);
+    await page.getByRole('button',{name:/Implementation review/}).click();
+    await page.getByText('No prototype reference available.').waitFor();
+    assert.equal(await page.locator('#prepare').isDisabled(),true);
+  } finally{await browser.close();}
+});

@@ -1,0 +1,175 @@
+const $=id=>document.getElementById(id);
+const labels={direction:'Design directions',specification:'Design specification',implementation:'Implementation review'};
+const descriptions={direction:'Compare original alternatives and choose a design direction.',specification:'Inspect the selected prototype, tokens and specification evidence.',implementation:'Compare the prototype with captured implementation screenshots and QA evidence.'};
+const viewportHeight={390:844,768:1024,1440:900};
+let data=null,stage='direction',selected=null,width=1440,compare=true,route=null,observers=[];
+const make=(tag,text,cls)=>{
+  const n=document.createElement(tag);
+  if(text!==undefined&&text!==null)n.textContent=String(text);
+  if(cls)n.className=cls;
+  return n;
+};
+const empty=(container,text)=>container.append(make('p',text,'empty'));
+const alert=(container,text,type='')=>container.append(make('p',text,'alert '+type));
+const current=()=>data.stages.find(s=>s.stage===stage);
+function notice(message,type=''){$('notice').replaceChildren();if(message)alert($('notice'),message,type);}
+function clearCommand(){$('command-box').hidden=true;$('command').value='';}
+function labelStatus(gate,s) {return gate.status==='approved'?'Approved':gate.status==='stale'?'Stale':s.ready?'Ready for review':'Pending';}
+function target(){return stage==='direction'?selected:stage;}
+function renderNav(){
+  $('stage-nav').replaceChildren();
+  for(const gate of data.gates){
+    const s=data.stages.find(x=>x.stage===gate.stage),btn=make('button',null,'stage-link');
+    btn.type='button';btn.setAttribute('aria-current',String(stage===gate.stage));
+    btn.append(make('span',null,'stage-dot '+gate.status));const title=make('span',null,'stage-label');
+    title.append(make('span',labels[gate.stage]),make('small',labelStatus(gate,s)));btn.append(title);
+    btn.onclick=()=>{stage=gate.stage;route=null;clearCommand();notice('');render();};$('stage-nav').append(btn);
+  }
+  $('history').replaceChildren();
+  if(!data.history.length)$('history').append(make('p','No approval history yet.','muted'));
+  for(const h of [...data.history].reverse()){
+    const item=make('div',null,'history-entry');item.append(make('strong',h.action+' · '+(labels[h.stage]??h.stage)),make('p',h.reviewer??h.reason??'', 'muted'),make('small',h.at??''));$('history').append(item);
+  }
+}
+function makeFrame(title,src,selection=null) {
+  const card=make('article',null,'preview-card'+(selection&&selection===selected?' selected':''));
+  const header=make('div',null,'card-top');header.append(make('strong',title));
+  if(selection){
+    const btn=make('button',selection===selected?'Selected':'Select');
+    btn.type='button';btn.setAttribute('aria-label','Select '+title);btn.setAttribute('aria-pressed',String(selection===selected));
+    btn.onclick=()=>{selected=selection;clearCommand();render();};header.append(btn);
+  }
+  const shell=make('div',null,'frame-shell'),frame=make('iframe');
+  frame.title=title+' preview';frame.setAttribute('sandbox','allow-scripts');frame.src=src;
+  frame.width=String(width);frame.height=String(viewportHeight[width]);shell.append(frame);
+  const resize=()=>{const scale=Math.min(1,shell.clientWidth/width);frame.style.transform='scale('+scale+')';shell.style.height=Math.max(1,viewportHeight[width]*scale)+'px';};
+  const observer=new ResizeObserver(resize);observer.observe(shell);observers.push(observer);
+  card.append(header,shell,make('div',width+' × '+viewportHeight[width]+' px · fit to panel','preview-caption'));return card;
+}
+function renderCanvas(){
+  for(const ob of observers)ob.disconnect();observers=[];
+  const canvas=$('canvas');canvas.replaceChildren();canvas.classList.toggle('single',stage==='specification'||(stage==='direction'&&!compare));
+  $('compare').hidden=stage!=='direction';$('compare').textContent=compare?'Show selected only':'Compare directions';$('compare').setAttribute('aria-pressed',String(compare));
+  document.querySelectorAll('.device').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.width)===width)));
+  if(stage==='direction'){
+    const ready=data.directions.filter(d=>d.ready);
+    if(!ready.length){empty(canvas,'No direction prototypes yet. Ask your design agent to create the required direction folders.');return;}
+    for(const d of compare?ready:ready.filter(d=>d.id===selected))canvas.append(makeFrame(d.id.replace(/[-_]/g,' '),d.preview,d.id));
+  }else if(stage==='specification'){
+    if(data.prototype)canvas.append(makeFrame('Selected prototype',data.prototype));else empty(canvas,'No specification prototype yet.');
+  }else{
+    const routes=[...new Map(data.qa.pages.map(p=>[p.pageId,p])).values()];
+    if(!routes.some(p=>p.pageId===route))route=routes[0]?.pageId??null;
+    if(routes.length){
+      const row=make('div',null,'route-picker'),label=make('label','Captured page'),select=make('select');select.id='route-select';label.htmlFor=select.id;
+      for(const r of routes){const option=make('option',r.pageId+' · '+r.route);option.value=r.pageId;option.selected=r.pageId===route;select.append(option);}
+      select.onchange=()=>{route=select.value;renderCanvas();};row.append(label,select);canvas.append(row);
+    }
+    if(data.prototype)canvas.append(makeFrame('Approved prototype reference',data.prototype));else empty(canvas,'No prototype reference available.');
+    const item=data.qa.pages.find(p=>p.pageId===route&&p.width===width);
+    if(item){
+      const card=make('article',null,'preview-card'),head=make('div',null,'card-top');head.append(make('strong','Implementation capture'),make('span',data.qa.evidenceCurrent?'Current':'Unverified / stale','status '+(data.qa.evidenceCurrent?'ready':'warning')));
+      const image=make('img');image.className='screenshot';image.alt='Captured implementation at '+width+' pixels';image.src=item.src;
+      card.append(head,image,make('div',item.route+' · '+width+' px','preview-caption'));canvas.append(card);
+    }else empty(canvas,'No captured implementation screenshot at this viewport. Run browser-audit in the target project.');
+    if(!data.qa.evidenceCurrent)alert(canvas,'Browser QA evidence is missing, failed or stale. Captures, if shown, are not approval evidence.','blocked');
+    if(data.qa.findings.length){const panel=make('div',null,'alert blocked');panel.append(make('strong','Browser findings'));for(const f of data.qa.findings.slice(0,8))panel.append(make('p',f.error??[f.overflow?'Horizontal overflow':null,...(f.errors??[]),...(f.violations??[]).map(x=>x.id)].filter(Boolean).join(' · ')??'Browser finding'));canvas.append(panel);}
+  }
+}
+function renderDetails(){
+  $('design-details').replaceChildren();$('tokens-panel').hidden=stage==='direction';
+  if(stage==='direction'){
+    const d=data.directions.find(x=>x.id===selected);if(!d)return;
+    const section=make('section',null,'panel selected-detail');section.append(make('h2','Selected direction: '+d.id.replace(/[-_]/g,' ')));
+    const grid=make('dl',null,'details-grid');
+    for(const [k,v] of Object.entries(d.metadata))if(v){const detail=make('div',null,'detail');detail.append(make('dt',k.replace(/([a-z])([A-Z])/g,'$1 $2')),make('dd',v));grid.append(detail);}
+    section.append(grid);if(d.rationale)section.append(make('p',d.rationale,'rationale'));$('design-details').append(section);
+  }else if(stage==='implementation'){
+    const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Browser evidence'),make('p',data.qa.evidenceCurrent?'Browser captures match the current source evidence.':'Capture provenance is unverified or no longer current.','muted'));
+    panel.append(make('p','Audit report: '+(data.qa.auditPassed?'Passed':'Missing, failed or stale'),'muted'),make('p','Visual comparison is manual; this view does not calculate a pixel-difference score.','muted'));for(const f of data.qa.findings){const item=make('div',null,'finding');item.append(make('strong',f.viewport?.width?f.viewport.width+' px · Browser finding':'Browser finding'));for(const msg of [f.message,f.error,f.overflow?'Horizontal overflow detected':null,...(f.errors??[]),...(f.violations??[]).map(v=>v.id+': '+(v.description??v.help??'Accessibility finding'))].filter(Boolean))item.append(make('p',msg));panel.append(item);}$('design-details').append(panel);
+  }
+  if(stage!=='direction'){
+    const target=$('tokens');target.replaceChildren();const grid=make('div',null,'token-grid');
+    for(const [name,value] of data.tokens.colors){const item=make('div',null,'token'),swatch=make('div',null,'swatch');swatch.style.backgroundColor=value;
+      const text=make('div',null,'token-label');text.append(make('strong',name),make('span',value));item.append(swatch,text);grid.append(item);}
+    target.append(grid);
+    for(const key of ['typography','spacing','radii']){
+      const values=data.tokens[key]??{};if(!Object.keys(values).length)continue;
+      const line=make('p',null,'token-list');line.append(make('strong',key+': '),document.createTextNode(Object.entries(values).map(([k,v])=>k+' '+(typeof v==='object'?JSON.stringify(v):String(v))).join(' · ')));target.append(line);
+    }
+    if(!data.tokens.colors.length)target.append(make('p','No color tokens declared yet.','muted'));
+  }
+}
+function renderInspector(){
+  const s=current(),g=data.gates.find(g=>g.stage===stage),statusText=labelStatus(g,s);
+  $('gate-state').className='status '+(g.status==='approved'?'approved':g.status==='stale'?'stale':s.ready?'ready':'');
+  $('gate-state').textContent=statusText;$('score').textContent=s.score??'—';
+  $('meter-fill').style.width=(s.score??0)+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(s.score??0));$('score-note').textContent='Required score: '+s.minimum+' / 100. Human judgement remains required.';
+  const readiness=$('readiness');readiness.replaceChildren();
+  if(s.ready)alert(readiness,'Checks passed. Review the actual visuals before approval.','ok');
+  else{
+    if(s.blockedMode)alert(readiness,'Project mode does not permit implementation approval.','blocked');
+    for(const error of [s.priorError,s.artifactError,s.validationError].filter(Boolean))alert(readiness,error,'blocked');
+    for(const issue of s.reviewIssues.slice(0,5))alert(readiness,issue);
+  }
+  $('rubric').replaceChildren();
+  for(const r of s.rubric){const item=make('div',null,'rubric-item'),part=make('div');part.append(make('strong',r.name));if(r.evidence)part.append(make('p',r.evidence));item.append(part,make('span',r.score===null?'—':r.score+'/10'));$('rubric').append(item);}
+  $('findings').replaceChildren();
+  $('finding-count').textContent=s.lint?'('+s.lint.blocking+' blockers · '+s.lint.warnings+' warnings)':'';
+  if(!s.lint)empty($('findings'),'Scan not available yet.');
+  else if(!s.lint.findings.length) $('findings').append(make('p','No scanner findings. This does not certify visual quality.','muted'));
+  else{const list=make('div',null,'findings-list');
+    for(const f of s.lint.findings){const item=make('div',null,'finding');item.append(make('strong',f.rule+' · '+f.severity),make('small',f.file+':'+f.line),make('span',f.message));list.append(item);}
+    $('findings').append(list);}
+  $('contrast-details').hidden=!s.contrast;$('contrast').replaceChildren();
+  for(const r of s.contrast?.results??[])$('contrast').append(make('p',r.foreground+' / '+r.background+': '+r.ratio+' : 1 (min '+r.minimum+')','finding'));
+  for(const issue of s.contrast?.issues??[])alert($('contrast'),issue,'blocked');
+  $('prepare').disabled=!s.ready||!target();$('approval-help').textContent=s.ready?'Prepare a hash-bound command. The terminal is the approval authority.':'Resolve required evidence and prior gates first.';
+  $('feedback-form').querySelector('button').disabled=!target();
+  renderFeedback();
+}
+function renderFeedback(){
+  const list=$('feedback-list');list.replaceChildren();
+  for(const n of data.feedback.filter(n=>n.stage===stage&&n.target===target()).reverse()){
+    const item=make('div',null,'feedback-entry');
+    item.append(make('strong',n.author+' · '+(n.kind==='revision'?'Revision requested':'Note')),make('p',n.text),make('small',n.at+(n.hash&&n.hash!==current().hash?' · Earlier artifact revision':'')));list.append(item);
+  }
+}
+function render(){
+  $('project-name').textContent=data.project.name||'Project';$('project-context').textContent=data.project.profile+' · '+data.project.mode;
+  const ids=data.directions.filter(d=>d.ready).map(d=>d.id);
+  if(!ids.includes(selected)){const approved=data.gates.find(g=>g.stage==='direction')?.selected;selected=ids.includes(approved)?approved:ids[0]??null;}
+  $('stage-title').textContent=labels[stage];$('stage-description').textContent=descriptions[stage];$('stage-context').textContent='Design review';
+  renderNav();renderCanvas();renderDetails();renderInspector();
+}
+async function request(url,options={}) {
+  const response=await fetch(url,options), result=await response.json();
+  if(!response.ok)throw new Error(result.error??'Studio request failed');return result;
+}
+async function refresh(){
+  $('refresh').disabled=true;
+  try{data=await request('/api/snapshot');clearCommand();render();notice('Evidence refreshed.','ok');}
+  catch(e){notice(e.message,'blocked');}finally{$('refresh').disabled=false;}
+}
+$('refresh').onclick=refresh;
+$('history-toggle').onclick=()=>{const show=$('history').hidden;$('history').hidden=!show;$('history-toggle').setAttribute('aria-expanded',String(show));};
+$('compare').onclick=()=>{if(!data)return;compare=!compare;renderCanvas();};
+for(const choice of document.querySelectorAll('.device'))choice.onclick=()=>{if(!data)return;width=Number(choice.dataset.width);renderCanvas();};
+$('feedback-form').onsubmit=async event=>{
+  event.preventDefault();if(!data)return;const button=event.currentTarget.querySelector('button');button.disabled=true;
+  try{
+    const entry=await request('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json','X-DesignFlow-Token':data.sessionToken},body:JSON.stringify({cycle:data.project.cycle,stage,target:target(),kind:$('kind').value,author:$('author').value,text:$('feedback-text').value})});
+    data.feedback.push(entry);$('feedback-text').value='';renderFeedback();notice('Feedback saved. Approval state is unchanged.','ok');
+  }catch(e){notice(e.message,'blocked');}finally{button.disabled=false;}
+};
+$('prepare').onclick=async()=>{
+  if(!data)return;const requestedStage=stage,requestedTarget=target();$('prepare').disabled=true;
+  try{
+    const query=new URLSearchParams({stage,selected:selected??''});const result=await request('/api/approval-command?'+query);
+    if(stage!==requestedStage||target()!==requestedTarget)return;
+    if(result.hash!==current().hash)throw new Error('Evidence changed. Refresh and re-review before preparing approval.');
+    $('command').value=result.command;$('command-box').hidden=false;notice(result.notice,'ok');
+  }catch(e){notice(e.message,'blocked');}finally{$('prepare').disabled=!current().ready||!target();}
+};
+$('copy-command').onclick=async()=>{try{await navigator.clipboard.writeText($('command').value);notice('Command copied. Confirm in the terminal.','ok');}catch{$('command').focus();$('command').select();notice('Copy the selected command manually.');}};
+refresh();

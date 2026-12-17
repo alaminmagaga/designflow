@@ -2,6 +2,16 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.3 Visual Design Studio
+
+```sh
+cd /path/to/your/project
+designflow studio
+# Open http://127.0.0.1:4180
+```
+
+Compare design alternatives at mobile, tablet and desktop widths; review the chosen prototype, tokens, anti-slop findings and browser QA screenshots; record notes and revision requests. The Studio prepares a hash-bound terminal approval command only when validation and prior gates are satisfied. The human confirms in the terminal; Studio never writes approvals. Existing initialized projects can use Studio without changing their design artifacts. See [Studio guide](docs/studio.md).
+
 ## v1.2 agent skills and external MCP integrations
 
 New projects include 12 original portable skills under .designflow/skills. Activate native skill discovery in a particular host only when desired:
@@ -48,7 +58,7 @@ Or use `npm install --save-dev github:alaminmagaga/designflow` and prefix comman
 
 1. Set the intended production UI sourcePaths (e.g. ["src", "public/styles.css"]) in .designflow/config.json before first approval. Narrow paths to actual UI source; do not include dependencies or the whole repo. Paths can be created during implementation.
 2. Agent completes brief/research/references and creative-brief.json, then creates directions/<slug>/index.html, rationale.md and direction.json for each of at least 3 directions (quick-change permits one). Run designflow directions and designflow scan direction. Complete direction review evidence.
-3. Run `designflow preview`, inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
+3. Run `designflow studio` (or `designflow preview`), inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
 4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
 5. Agent checks `designflow gate specification` before building production UI. Implement only the approved design.
 6. Run project tests, install optional QA tooling below, review real screenshots and record keyboard/flows/manual checks in qa/manual.md. Fill implementation review and changes.md. Run `designflow browser-audit http://localhost:3000/` (include all representative local route URLs), `designflow audit`, and `designflow validate implementation`. Then human runs `designflow approve implementation --reviewer "Your Name"`.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DesignFlow Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><span>DesignFlow<span class="brand-sub">Studio</span></span></div>
+  <div class="top-project"><span id="project-name">Loading project…</span><span id="project-context" class="muted"></span></div>
+  <button class="secondary" id="refresh">Refresh evidence</button>
+</header>
+<div class="shell">
+  <aside class="navigation" aria-label="Review workflow">
+    <h2 class="section-label">Review workflow</h2>
+    <nav id="stage-nav"></nav>
+    <div class="nav-note"><strong>Human approval required</strong><p>Review the evidence here. Confirm approval in your project terminal.</p></div>
+    <button class="text-button" id="history-toggle" aria-expanded="false">Approval history</button>
+    <div id="history" hidden></div>
+  </aside>
+  <main id="main">
+    <div class="page-heading"><div><p class="eyebrow" id="stage-context">Design review</p><h1 id="stage-title">Design directions</h1><p class="muted" id="stage-description"></p></div></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section class="workspace" aria-label="Visual review">
+      <div class="canvas-column">
+        <div class="toolbar">
+          <div class="device-group" role="group" aria-label="Preview viewport">
+            <button class="device" data-width="390" aria-pressed="false">Mobile <span>390</span></button>
+            <button class="device" data-width="768" aria-pressed="false">Tablet <span>768</span></button>
+            <button class="device" data-width="1440" aria-pressed="true">Desktop <span>1440</span></button>
+          </div>
+          <button id="compare" class="secondary" aria-pressed="true">Compare directions</button>
+        </div>
+        <div id="canvas" class="canvas"></div>
+        <div id="design-details"></div>
+        <section class="panel" id="tokens-panel" hidden><h2>Design tokens</h2><div id="tokens"></div></section>
+      </div>
+      <aside class="inspector" aria-label="Review evidence">
+        <section class="panel score-panel"><div class="panel-heading"><h2>Quality review</h2><span id="gate-state" class="status"></span></div>
+          <div class="score"><span id="score">—</span><span class="muted">/ 100</span></div>
+          <div class="meter" role="progressbar" aria-label="Review score" aria-valuemin="0" aria-valuemax="100"><span id="meter-fill"></span></div>
+          <p class="muted" id="score-note"></p>
+          <div id="readiness"></div>
+          <details><summary>Review criteria</summary><div id="rubric"></div></details>
+          <details open><summary>Anti-slop findings <span id="finding-count"></span></summary><div id="findings"></div></details>
+          <details id="contrast-details" hidden><summary>Contrast checks</summary><div id="contrast"></div></details>
+        </section>
+        <section class="panel"><h2>Reviewer feedback</h2><p class="muted">Notes are saved for this cycle and target. They do not alter approvals.</p>
+          <form id="feedback-form">
+            <label for="author">Reviewer name</label><input id="author" maxlength="80" required autocomplete="name">
+            <label for="kind">Feedback type</label><select id="kind"><option value="note">Review note</option><option value="revision">Revision requested</option></select>
+            <label for="feedback-text">Feedback</label><textarea id="feedback-text" maxlength="2000" rows="4" required placeholder="Describe the change or observation"></textarea>
+            <button class="secondary wide" type="submit">Save feedback</button>
+          </form>
+          <div id="feedback-list"></div>
+        </section>
+        <section class="panel approval-panel"><h2>Approval</h2><p id="approval-help" class="muted">Complete the required checks before preparing approval.</p><button class="primary wide" id="prepare">Prepare approval command</button><div id="command-box" hidden><label for="command">Run in your project terminal</label><textarea id="command" readonly rows="4"></textarea><button class="secondary wide" id="copy-command">Copy command</button><p class="muted">Replace YOUR NAME, review the hash, then confirm interactively.</p></div><p class="muted">To formally request revision, use <code>designflow reject</code> in the terminal.</p></section>
+      </aside>
+    </section>
+  </main>
+</div>
+</body>
+</html>

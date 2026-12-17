@@ -6,6 +6,7 @@ import {init,context,status,stageHash,record,reject,assertPrior,newCycle} from '
 import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {preview} from '../src/preview.js';
+import {studio} from '../src/studio.js';
 import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAssessment} from '../src/intelligence.js';
 import {skillList,skillContent,skillStatus,installSkills} from '../src/agents.js';
 import {providerList,getProvider,planProviders,mcpConfig,providerStatus} from '../src/providers.js';
@@ -28,8 +29,9 @@ const help=`DesignFlow — design first, implement only after approval
   designflow status
   designflow doctor
   designflow preview [--port 4173]
+  designflow studio [--port 4180]
   designflow validate <direction|specification|implementation>
-  designflow approve <stage> --reviewer NAME [--selected FOLDER]
+  designflow approve <stage> --reviewer NAME [--selected FOLDER] [--expected-hash SHA256]
   designflow reject <stage> --reason TEXT
   designflow gate <direction|specification|implementation>
   designflow browser-audit http://localhost:3000/ [more URLs]
@@ -43,7 +45,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'}}});
   const stage=positionals[0];
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
@@ -65,6 +67,11 @@ async function main() {
     case 'directions': requirePass(directionAssessment(c));break;
     case 'scan': {const targets={direction:['.designflow/directions'],specification:['.designflow/prototype'],implementation:c.config.sourcePaths};const target=stage??'implementation';if(!Object.hasOwn(targets,target))throw new Error('Unknown scan stage');requirePass(scan(c,targets[target]));break;}
     case 'doctor': print({node:process.version,project:c.config.name,mode:c.config.mode,sourcePaths:c.config.sourcePaths,notes:['Core workflow uses no third-party packages','Browser audit requires project-local playwright and @axe-core/playwright','MCP is optional; no remote dependencies required']});break;
+    case 'studio': {
+      const port=Number(values.port??4180);
+      if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid port');
+      const s=studio(c.root,port);s.on('listening',()=>console.log('DesignFlow Studio: http://127.0.0.1:'+port));s.on('error',e=>{console.error(e.message);process.exitCode=1;});break;
+    }
     case 'preview': {
       const port=Number(values.port??4173);
       if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid port');
@@ -74,9 +81,11 @@ async function main() {
     case 'approve': {
       if(!process.stdin.isTTY||!process.stdout.isTTY)throw new Error('Human approval requires an interactive terminal; agents must not simulate this');
       if(!values.reviewer?.trim())throw new Error('--reviewer is required');
-      if(c.config.mode==='design-only'&&stage==='implementation')throw new Error('Design-only mode stops at specification');
+      if(['design-only','audit-only','extraction'].includes(c.config.mode)&&stage==='implementation')throw new Error('Project mode does not permit implementation approval');
       assertPrior(c,stage);
-      const hash=stageHash(c,stage), result=validateStage(c,stage);
+      const hash=stageHash(c,stage);
+      if(values['expected-hash']!==undefined&&values['expected-hash']!==hash)throw new Error('Reviewed artifact hash no longer matches; refresh Studio and review again');
+      const result=validateStage(c,stage);
       print(result);if(!result.pass)throw new Error('Quality gate failed');
       const rl=createInterface({input:process.stdin,output:process.stdout});
       let answer;
@@ -87,7 +96,7 @@ async function main() {
     }
     case 'reject': reject(c,stage,values.reason);console.log('Rejected '+stage);break;
     case 'gate': {
-      if(c.config.mode==='design-only'&&stage==='implementation')throw new Error('Design-only mode does not permit implementation');
+      if(['design-only','audit-only','extraction'].includes(c.config.mode)&&stage==='implementation')throw new Error('Project mode does not permit implementation');
       const gate=status(c).find(s=>s.stage===stage);
       if(gate?.status!=='approved')throw new Error('Gate not approved: '+stage);
       print(gate);break;
