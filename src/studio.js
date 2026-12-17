@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {context,safe,readJSON,writeJSON,stages,status,stageHash,assertPrior,browserEvidence,sourceDigest} from './workflow.js';
+import {artAssessment} from './art.js';
 import {referenceAssessment} from './references.js';
 import {baselineImage} from './visual.js';
 import {validateStage,review} from './quality.js';
@@ -28,7 +29,7 @@ export function directionsFor(ctx) {
       const meta=optionalJSON(ctx,base+'/direction.json')??{};
       return {id,ready:existsFile(ctx,base+'/index.html'),rationale:optionalText(ctx,base+'/rationale.md'),
         metadata:Object.fromEntries(['layout','palette','typography','density','visualAnchor','tradeoffs','originality'].map(k=>[k,limited(meta[k])])),
-        referenceIds:Array.isArray(meta.referenceIds)?meta.referenceIds.slice(0,20):[],preview:'/artifacts/directions/'+id+'/index.html'};
+        artConcept:limited(meta.artConcept,80),referenceIds:Array.isArray(meta.referenceIds)?meta.referenceIds.slice(0,20):[],preview:'/artifacts/directions/'+id+'/index.html'};
     });
 }
 function feedback(ctx) {
@@ -47,7 +48,7 @@ function summarizeStage(ctx,stage) {
   return {stage,hash,ready,priorError,artifactError,validationError,blockedMode,
     score:visual?.score??null,minimum:ctx.config.minimumReviewScore,
     reviewIssues:visual?.issues??[],lint:result?.lint?{blocking:result.lint.blocking,warnings:result.lint.warnings,findings:(result.lint.findings??[]).slice(0,100),metrics:result.lint.metrics,waivers:result.lint.waivers}:null,
-    contrast:result?.contrast??null,directions:result?.directions??null,
+    art:result?.art??null,contrast:result?.contrast??null,directions:result?.directions??null,
     rubric:Object.entries(rubric?.categories??{}).slice(0,20).map(([name,v])=>({name,score:v?.score??null,evidence:limited(v?.evidence,600)}))};
 }
 function qaInfo(ctx) {
@@ -73,7 +74,7 @@ function visualInfo(ctx) {
 export function studioSnapshot(ctx) {
   const tokens=optionalJSON(ctx,'.designflow/tokens.json')??{};
   return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,approvalMode:ctx.config.approvalMode==='enforced'||process.env.DESIGNFLOW_TRUST_POLICY?'enforced':'standard',cycle:ctx.state.cycle},
-    references:referenceAssessment(ctx),gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
+    art:artAssessment(ctx),references:referenceAssessment(ctx),gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
     prototype:existsFile(ctx,'.designflow/prototype/index.html')?'/artifacts/prototype/index.html':null,
     tokens:{colors:Object.entries(tokens.colors??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)).slice(0,80),typography:tokens.typography??{},spacing:tokens.spacing??{},radii:tokens.radii??{}},
     qa:qaInfo(ctx),visual:visualInfo(ctx),feedback:feedback(ctx),history:(ctx.state.history??[]).slice(-30)};

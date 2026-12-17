@@ -7,6 +7,7 @@ import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {preview} from '../src/preview.js';
 import {approvalBytes,trustPolicy} from '../src/trust.js';
+import {artPlan,initArt,rebaseArt,artAssessment} from '../src/art.js';
 import {referenceCatalog,discoverReferences,referencePlan,initReferenceBoard,rebaseReferenceBoard,referenceAssessment} from '../src/references.js';
 import {createBaseline,visualAnalyze,visualCheck} from '../src/visual.js';
 import {studio} from '../src/studio.js';
@@ -14,7 +15,7 @@ import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAsse
 import {skillList,skillContent,skillStatus,installSkills} from '../src/agents.js';
 import {providerList,getProvider,planProviders,mcpConfig,providerStatus} from '../src/providers.js';
 const help=`DesignFlow — design first, implement only after approval
-  designflow init [--name NAME] [--mode MODE] [--profile ID] [--reference-mode required|optional]
+  designflow init [--name NAME] [--mode MODE] [--profile ID] [--reference-mode required|optional] [--art-mode required|optional]
   designflow profiles
   designflow skills [direction|specification|implementation]
   designflow skill ID
@@ -34,6 +35,10 @@ const help=`DesignFlow — design first, implement only after approval
   designflow reference-init [--query TEXT] [--limit N]
   designflow reference-rebase
   designflow reference-check
+  designflow art-plan [--brand-color HEX]
+  designflow art-init [--brand-color HEX]
+  designflow art-rebase
+  designflow art-check
   designflow scan [direction|specification|implementation]
   designflow status
   designflow harden [--approval-mode standard|enforced]
@@ -61,7 +66,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'}}});
   const stage=positionals[0];
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
@@ -73,7 +78,7 @@ async function main() {
   if(command==='reference-discover'){print(discoverReferences(values.profile??'general',values.query??'',Number(values.limit??10),{includeDirectories:values['include-directories']??false}));return;}
   if(command==='profiles'){print(listProfiles());return;}
   if(command==='intelligence'&&values.profile){print(getProfile(values.profile));return;}
-  if(command==='init'){const c=init(process.cwd(),{...values,referenceMode:values['reference-mode']??'required'});console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
+  if(command==='init'){const c=init(process.cwd(),{...values,referenceMode:values['reference-mode']??'required',artMode:values['art-mode']??values['reference-mode']??'required'});console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
   if(values['trust-policy'])process.env.DESIGNFLOW_TRUST_POLICY=values['trust-policy'];
   const c=context();
   switch(command) {
@@ -99,6 +104,10 @@ async function main() {
     case 'skill-status': print(skillStatus(c.root,values.host??'portable'));break;
     case 'intelligence': print(activeProfile(c));break;
     case 'upgrade': {const result=activateIntelligence(c,values.profile??c.config.profile??'general');const skills=installSkills(c.root,'portable');print({profile:result.id,skills,message:'Intelligence updated; inspect creative-brief.json and direction metadata. Changed artifacts invalidate previous approvals.'});break;}
+    case 'art-plan': print(artPlan(c,values['brand-color']));break;
+    case 'art-init': print(initArt(c,values['brand-color']));break;
+    case 'art-rebase': print(rebaseArt(c));break;
+    case 'art-check': {const result=artAssessment(c);requirePass({...result,pass:result.enabled&&result.pass});break;}
     case 'reference-plan': print(referencePlan(c,values.query??'',Number(values.limit??8)));break;
     case 'reference-init': print(initReferenceBoard(c,values.query??'',Number(values.limit??8)));break;
     case 'reference-rebase': print(rebaseReferenceBoard(c));break;

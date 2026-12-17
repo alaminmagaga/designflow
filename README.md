@@ -2,6 +2,19 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.6 Art Direction and Composition
+
+After preparing and reviewing reference evidence, use:
+
+```sh
+designflow art-plan
+designflow art-init --brand-color '#526b58' # omit the flag if no brand accent is prescribed
+designflow art-check
+designflow studio
+```
+
+The offline engine generates original profile-ranked composition plans, semantic contrast-checked light/warm/dark palettes, typography scales, mobile region order, spacing, radius and imagery strategies. Complete the draft evidence, adapt it to real product needs, render each direction and link its artConcept. The gate checks distinct structural plans and binds the art board; specification tokens must preserve the selected concept or document precise refinements for human review. Studio displays each concept and its colors. These are planning aids, not automated aesthetic approval. New projects require this by default; existing ones opt in using art-init. See [Art Direction](docs/art-direction.md).
+
 ## v1.5 Visual Reference Intelligence
 
 New projects require reference evidence by default. After completing the brief and product research, use:
@@ -74,12 +87,12 @@ Or use `npm install --save-dev github:alaminmagaga/designflow` and prefix comman
 
 **Give your coding agent this instruction:**
 
-> Read .designflow/AGENT.md, WORKFLOW.md, ANTI-SLOP.md and DESIGN-INTELLIGENCE.md. Inspect my repository and complete the research and brief. Build and review a source-backed reference board using designflow reference-init and reference-check. Generate three genuinely distinct visual directions as responsive local HTML previews, run the quality checks and present them for my selection. Stop before production implementation. Do not approve anything on my behalf.
+> Read .designflow/AGENT.md, WORKFLOW.md, ANTI-SLOP.md and DESIGN-INTELLIGENCE.md. Inspect my repository and complete the research and brief. Build and review a source-backed reference board using designflow reference-init and reference-check. Generate and review a structured art board using designflow art-init, then render three genuinely distinct visual directions as responsive local HTML previews, run the quality checks and present them for my selection. Stop before production implementation. Do not approve anything on my behalf.
 
 ## Workflow
 
 1. Set the intended production UI sourcePaths (e.g. ["src", "public/styles.css"]) in .designflow/config.json before first approval. Narrow paths to actual UI source; do not include dependencies or the whole repo. Paths can be created during implementation.
-2. Agent completes brief/research/references and creative-brief.json, then runs reference-init and completes the structured board (required by default for new projects), then creates directions/<slug>/index.html, rationale.md and direction.json for each of at least 3 directions (quick-change permits one). Run designflow directions and designflow scan direction. Complete direction review evidence.
+2. Agent completes brief/research/references and creative-brief.json, then runs reference-init and completes the structured board (required by default for new projects), then runs art-init and completes the art board before creating directions/<slug>/index.html, rationale.md and direction.json for each of at least 3 directions (quick-change permits one). Run designflow directions and designflow scan direction. Complete direction review evidence.
 3. Run `designflow studio` (or `designflow preview`), inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
 4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
 5. Agent checks `designflow gate specification` before building production UI. Implement only the approved design.

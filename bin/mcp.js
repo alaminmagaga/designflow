@@ -4,6 +4,7 @@ import {parseArgs} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs';
 import {context,status,safe} from '../src/workflow.js';
+import {artPlan,artAssessment} from '../src/art.js';
 import {referencePlan,referenceAssessment} from '../src/references.js';
 import {activeProfile,directionAssessment,listProfiles} from '../src/intelligence.js';
 import {review,scan} from '../src/quality.js';
@@ -25,6 +26,8 @@ const tools=[
   {name:'designflow_review',description:'Read a stage visual review result',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},required:['stage'],additionalProperties:false}},
   {name:'designflow_reference_plan',description:'Read offline ranked primary reference candidates and suggested research questions',inputSchema:{type:'object',properties:{query:{type:'string'},limit:{type:'integer',minimum:1,maximum:50}},additionalProperties:false}},
   {name:'designflow_reference_check',description:'Read reference board readiness and evidence issues without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_art_plan',description:'Generate draft semantic color palettes, typography and original composition options without writes',inputSchema:{type:'object',properties:{brandColor:{type:'string'}},additionalProperties:false}},
+  {name:'designflow_art_check',description:'Read art direction board readiness without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_scan',description:'Run read-only heuristic scan of direction, specification or implementation source',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}}
 ];
 function call(name,args) {
@@ -34,6 +37,8 @@ function call(name,args) {
   if(name==='designflow_provider')return getProvider(args.id);
   const c=context(project);
   switch(name) {
+    case 'designflow_art_plan':return artPlan(c,args.brandColor);
+    case 'designflow_art_check':return artAssessment(c);
     case 'designflow_reference_plan':return referencePlan(c,args.query??'',args.limit??8);
     case 'designflow_reference_check':return referenceAssessment(c);
     case 'designflow_plan':return planProviders(c,args.stage);

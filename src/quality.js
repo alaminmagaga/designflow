@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {scan} from './anti-slop.js';
+import {artAssessment,artSpecAssessment} from './art.js';
 import {referenceAssessment} from './references.js';
 import {directionAssessment} from './intelligence.js';
 export {scan} from './anti-slop.js';
@@ -54,7 +55,8 @@ export function validateStage(ctx,stage) {
   const contrast=stage==='direction'?null:tokenContrast(ctx);
   const directions=stage==='direction'?directionAssessment(ctx):null;
   const references=stage==='direction'?referenceAssessment(ctx):null;
-  return {pass:visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references};
+  const art=stage==='direction'?artAssessment(ctx):stage==='specification'?artSpecAssessment(ctx):null;
+  return {pass:(art?.pass??true)&&visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references,art};
 }
 export function audit(ctx) {
   const source=scan(ctx,ctx.config.sourcePaths);

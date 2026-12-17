@@ -109,7 +109,23 @@ function renderDetails(){
       for(const [key,value] of Object.entries(references.synthesis??{}))if(typeof value==='string'&&value.trim())panel.append(make('p',key+': '+value,'finding'));
       $('design-details').append(panel);
     }
-    const d=data.directions.find(x=>x.id===selected);if(!d)return;
+    const d=data.directions.find(x=>x.id===selected);
+    if(data.art?.enabled){
+      const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Art direction'),make('p',data.art.pass?'Ready for human review':'Draft or needs revision','muted'));
+      for(const issue of data.art.issues.slice(0,8))panel.append(make('p',issue,'alert blocked'));
+      const linked=data.art.concepts.filter(c=>c.id===d?.artConcept);
+      for(const c of (linked.length?linked:data.art.concepts)){
+        const row=make('div',null,'finding');row.append(make('h3',typeof c.title==='string'?c.title:c.id),make('p',c.layout?.desktopColumns??'','muted'));
+        const palette=make('div',null,'token-grid');
+        for(const [name,value] of Object.entries(c.palette??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v))){
+          const item=make('div',null,'token'),swatch=make('div',null,'swatch');swatch.style.backgroundColor=value;const label=make('div',null,'token-label');label.append(make('strong',name),make('span',value));item.append(swatch,label);palette.append(item);
+        }
+        row.append(palette,make('p','Heading: '+(c.typography?.heading??'Unspecified')),make('p','Body: '+(c.typography?.body??'Unspecified')),make('p','Mobile: '+(Array.isArray(c.layout?.mobileFlow)?c.layout.mobileFlow.join(' → '):'Unspecified')));
+        if(c.rationale)row.append(make('p',c.rationale));if(c.tradeoffs)row.append(make('p',c.tradeoffs));panel.append(row);
+      }
+      $('design-details').append(panel);
+    }
+    if(!d)return;
     const section=make('section',null,'panel selected-detail');section.append(make('h2','Selected direction: '+d.id.replace(/[-_]/g,' ')));
     const grid=make('dl',null,'details-grid');
     for(const [k,v] of Object.entries(d.metadata))if(v){const detail=make('div',null,'detail');detail.append(make('dt',k.replace(/([a-z])([A-Z])/g,'$1 $2')),make('dd',v));grid.append(detail);}

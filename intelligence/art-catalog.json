@@ -1,0 +1,257 @@
+[
+  {
+    "id": "task-directory",
+    "title": "Task directory",
+    "profiles": [
+      "general",
+      "civic-tech",
+      "ngo-institutional"
+    ],
+    "type": "editorial",
+    "regions": [
+      "Service introduction",
+      "Task index",
+      "Eligibility detail",
+      "Help route"
+    ],
+    "mobileFlow": [
+      "Service introduction",
+      "Task index",
+      "Eligibility detail",
+      "Help route"
+    ],
+    "columns": "Two columns: narrow task index and wide service content",
+    "imagery": "Use authentic documentary imagery only where it explains the service."
+  },
+  {
+    "id": "operations-workspace",
+    "title": "Operations workspace",
+    "profiles": [
+      "enterprise-saas",
+      "productivity"
+    ],
+    "type": "dense",
+    "regions": [
+      "Navigation rail",
+      "Work queue",
+      "Inspector",
+      "Action footer"
+    ],
+    "mobileFlow": [
+      "Navigation rail",
+      "Work queue",
+      "Inspector",
+      "Action footer"
+    ],
+    "columns": "Three columns: navigation, queue, contextual inspector",
+    "imagery": "Keep imagery out of task queues; use meaningful thumbnails only."
+  },
+  {
+    "id": "data-canvas",
+    "title": "Analytical canvas",
+    "profiles": [
+      "data-analytics",
+      "climate-geospatial"
+    ],
+    "type": "dense",
+    "regions": [
+      "Filter controls",
+      "Primary visualization",
+      "Data table",
+      "Method notes"
+    ],
+    "mobileFlow": [
+      "Filter controls",
+      "Primary visualization",
+      "Data table",
+      "Method notes"
+    ],
+    "columns": "Wide chart canvas next to narrow filters and details",
+    "imagery": "Use truthful charts, legends and meaningful map or data symbols."
+  },
+  {
+    "id": "map-detail",
+    "title": "Map and detail",
+    "profiles": [
+      "climate-geospatial",
+      "civic-tech"
+    ],
+    "type": "dense",
+    "regions": [
+      "Search and filters",
+      "Map canvas",
+      "Result list",
+      "Location details"
+    ],
+    "mobileFlow": [
+      "Search and filters",
+      "Map canvas",
+      "Result list",
+      "Location details"
+    ],
+    "columns": "Map occupies two thirds with an adjacent result list",
+    "imagery": "Use geographic context and real map data rather than decorative maps."
+  },
+  {
+    "id": "editorial-story",
+    "title": "Editorial narrative",
+    "profiles": [
+      "ngo-institutional",
+      "general"
+    ],
+    "type": "editorial",
+    "regions": [
+      "Lead story",
+      "Evidence narrative",
+      "Related resources",
+      "Participation action"
+    ],
+    "mobileFlow": [
+      "Lead story",
+      "Evidence narrative",
+      "Related resources",
+      "Participation action"
+    ],
+    "columns": "Wide story with inset evidence and a narrow reading measure",
+    "imagery": "Prioritize original relevant photography with descriptive captions."
+  },
+  {
+    "id": "guided-service",
+    "title": "Guided service",
+    "profiles": [
+      "healthcare",
+      "mobile-low-bandwidth"
+    ],
+    "type": "comfortable",
+    "regions": [
+      "Progress indicator",
+      "Current question",
+      "Contextual help",
+      "Continue action"
+    ],
+    "mobileFlow": [
+      "Progress indicator",
+      "Current question",
+      "Contextual help",
+      "Continue action"
+    ],
+    "columns": "Centered readable form with optional contextual help alongside",
+    "imagery": "Use illustrations only for explaining unfamiliar tasks or concepts."
+  },
+  {
+    "id": "learning-path",
+    "title": "Learning path",
+    "profiles": [
+      "education"
+    ],
+    "type": "comfortable",
+    "regions": [
+      "Lesson progress",
+      "Learning content",
+      "Practice task",
+      "Feedback panel"
+    ],
+    "mobileFlow": [
+      "Lesson progress",
+      "Learning content",
+      "Practice task",
+      "Feedback panel"
+    ],
+    "columns": "Lesson column with adjacent progress and practice panel",
+    "imagery": "Choose instructional imagery that supports the learning objective."
+  },
+  {
+    "id": "assistant-workbench",
+    "title": "Assistant workbench",
+    "profiles": [
+      "ai-assistant",
+      "productivity"
+    ],
+    "type": "dense",
+    "regions": [
+      "Conversation list",
+      "Conversation content",
+      "Composer",
+      "Source inspector"
+    ],
+    "mobileFlow": [
+      "Conversation list",
+      "Conversation content",
+      "Composer",
+      "Source inspector"
+    ],
+    "columns": "Conversation center with optional history and source inspector",
+    "imagery": "Use source thumbnails only when they aid source verification."
+  },
+  {
+    "id": "timeline-board",
+    "title": "Timeline board",
+    "profiles": [
+      "productivity",
+      "enterprise-saas"
+    ],
+    "type": "dense",
+    "regions": [
+      "Time navigation",
+      "Agenda stream",
+      "Priority queue",
+      "Task details"
+    ],
+    "mobileFlow": [
+      "Time navigation",
+      "Agenda stream",
+      "Priority queue",
+      "Task details"
+    ],
+    "columns": "Wide agenda column with secondary priority and detail pane",
+    "imagery": "Use compact status symbols rather than decorative illustrations."
+  },
+  {
+    "id": "mobile-action",
+    "title": "Mobile action flow",
+    "profiles": [
+      "mobile-low-bandwidth",
+      "healthcare",
+      "education"
+    ],
+    "type": "comfortable",
+    "regions": [
+      "Task header",
+      "Primary action",
+      "Current status",
+      "Secondary help"
+    ],
+    "mobileFlow": [
+      "Task header",
+      "Primary action",
+      "Current status",
+      "Secondary help"
+    ],
+    "columns": "Single focus column with support content next to it on wide screens",
+    "imagery": "Use lightweight imagery only when it makes the task easier."
+  },
+  {
+    "id": "comparison-table",
+    "title": "Comparison and evidence",
+    "profiles": [
+      "data-analytics",
+      "general",
+      "enterprise-saas"
+    ],
+    "type": "dense",
+    "regions": [
+      "Question summary",
+      "Comparison table",
+      "Evidence detail",
+      "Next actions"
+    ],
+    "mobileFlow": [
+      "Question summary",
+      "Comparison table",
+      "Evidence detail",
+      "Next actions"
+    ],
+    "columns": "Full width comparison with contextual evidence detail below",
+    "imagery": "Use clear comparative data graphics and avoid ornamental imagery."
+  }
+]
