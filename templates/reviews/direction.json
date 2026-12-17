@@ -1,0 +1,47 @@
+{
+  "categories": {
+    "identity": {
+      "score": null,
+      "evidence": ""
+    },
+    "hierarchy": {
+      "score": null,
+      "evidence": ""
+    },
+    "layout": {
+      "score": null,
+      "evidence": ""
+    },
+    "color": {
+      "score": null,
+      "evidence": ""
+    },
+    "typography": {
+      "score": null,
+      "evidence": ""
+    },
+    "imagery": {
+      "score": null,
+      "evidence": ""
+    },
+    "copy": {
+      "score": null,
+      "evidence": ""
+    },
+    "interaction": {
+      "score": null,
+      "evidence": ""
+    },
+    "accessibility": {
+      "score": null,
+      "evidence": ""
+    },
+    "responsiveness": {
+      "score": null,
+      "evidence": ""
+    }
+  },
+  "blockers": [
+    "Review pending"
+  ]
+}

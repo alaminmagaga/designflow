@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+import readline from 'node:readline';
+import fs from 'node:fs';
+import {context,status,safe} from '../src/workflow.js';
+import {review,scan} from '../src/quality.js';
+const tools=[
+  {name:'designflow_status',description:'Read current human approval status',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_instructions',description:'Read local workflow, anti-slop rules and agent instructions',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_review',description:'Read a stage visual review result',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},required:['stage'],additionalProperties:false}},
+  {name:'designflow_scan',description:'Run read-only heuristic scan of configured source files',inputSchema:{type:'object',properties:{},additionalProperties:false}}
+];
+function call(name,args) {
+  const c=context();
+  switch(name) {
+    case 'designflow_status':return status(c);
+    case 'designflow_instructions':return ['AGENT.md','WORKFLOW.md','ANTI-SLOP.md'].map(f=>fs.readFileSync(safe(c.root,'.designflow/'+f),'utf8')).join('\n\n');
+    case 'designflow_review':if(!['direction','specification','implementation'].includes(args.stage))throw new Error('Invalid stage');return review(c,args.stage);
+    case 'designflow_scan':return scan(c,c.config.sourcePaths);
+    default:throw new Error('Unknown tool');
+  }
+}
+const rl=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
+for await(const line of rl) {
+  let m;
+  const send=x=>process.stdout.write(JSON.stringify(x)+'\n');
+  try {m=JSON.parse(line);}catch{send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}});continue;}
+  if(m.id===undefined)continue;
+  let result;
+  try {
+    switch(m.method) {
+      case 'initialize':result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18'].includes(m.params?.protocolVersion)?m.params.protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'designflow',version:'1.0.0'}};break;
+      case 'ping':result={};break;
+      case 'tools/list':result={tools};break;
+      case 'tools/call':try{const data=call(m.params.name,m.params.arguments??{});result={content:[{type:'text',text:typeof data==='string'?data:JSON.stringify(data,null,2)}]};}catch(e){result={isError:true,content:[{type:'text',text:e.message}]};}break;
+      default:send({jsonrpc:'2.0',id:m.id,error:{code:-32601,message:'Method not found'}});continue;
+    }
+    send({jsonrpc:'2.0',id:m.id,result});
+  }catch(e){send({jsonrpc:'2.0',id:m.id,error:{code:-32603,message:e.message}});}
+}

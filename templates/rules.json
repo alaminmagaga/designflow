@@ -1,0 +1,16 @@
+{
+  "maxFontFamilies": 2,
+  "severity": {
+    "raw-color": "warn",
+    "gradient": "warn",
+    "glow": "warn",
+    "decorative-badge": "warn",
+    "emoji-icon": "warn",
+    "font-count": "warn",
+    "missing-img-alt": "block",
+    "empty-button": "block",
+    "motion": "warn",
+    "card-density": "warn"
+  },
+  "exceptions": []
+}

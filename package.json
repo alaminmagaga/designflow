@@ -1,0 +1,11 @@
+{
+  "name": "@alaminmagaga/designflow",
+  "version": "1.0.0",
+  "description": "Agent-agnostic design engineering with human approval and anti-slop quality gates",
+  "type": "module",
+  "bin": {"designflow": "bin/designflow.js", "designflow-mcp": "bin/mcp.js"},
+  "engines": {"node": ">=20"},
+  "scripts": {"test": "node --test", "check": "node --check bin/designflow.js && node --check bin/mcp.js && node --test"},
+  "files": ["bin", "src", "templates", "docs", "README.md"],
+  "repository": {"type": "git", "url": "https://github.com/alaminmagaga/designflow.git"}
+}

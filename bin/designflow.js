@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+import {parseArgs} from 'node:util';
+import {createInterface} from 'node:readline/promises';
+import {init,context,status,stageHash,record,reject,assertPrior,newCycle} from '../src/workflow.js';
+import {validateStage,audit} from '../src/quality.js';
+import {browserAudit} from '../src/browser.js';
+import {preview} from '../src/preview.js';
+const help=`DesignFlow — design first, implement only after approval
+  designflow init [--name NAME] [--mode MODE]
+  designflow status
+  designflow doctor
+  designflow preview [--port 4173]
+  designflow validate <direction|specification|implementation>
+  designflow approve <stage> --reviewer NAME [--selected FOLDER]
+  designflow reject <stage> --reason TEXT
+  designflow gate <direction|specification|implementation>
+  designflow browser-audit http://localhost:3000/ [more URLs]
+  designflow audit
+  designflow new-cycle
+  designflow report
+All commands operate in the target project root. Approvals require interactive confirmation.`;
+const print=x=>console.log(JSON.stringify(x,null,2));
+const requirePass=x=>{print(x);if(!x.pass)process.exitCode=1;};
+async function main() {
+  const [command,...rest]=process.argv.slice(2);
+  if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
+  if(command==='--version'){console.log('1.0.0');return;}
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'}}});
+  const stage=positionals[0];
+  if(command==='init'){const c=init(process.cwd(),values);console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
+  const c=context();
+  switch(command) {
+    case 'status': print({project:c.config.name,mode:c.config.mode,cycle:c.state.cycle,gates:status(c)});break;
+    case 'doctor': print({node:process.version,project:c.config.name,mode:c.config.mode,sourcePaths:c.config.sourcePaths,notes:['Core workflow uses no third-party packages','Browser audit requires project-local playwright and @axe-core/playwright','MCP is optional; no remote dependencies required']});break;
+    case 'preview': {
+      const port=Number(values.port??4173);
+      if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid port');
+      const s=preview(c,port);s.on('listening',()=>console.log('Preview: http://127.0.0.1:'+port));s.on('error',e=>{console.error(e.message);process.exitCode=1;});break;
+    }
+    case 'validate': assertPrior(c,stage);stageHash(c,stage);requirePass(validateStage(c,stage));break;
+    case 'approve': {
+      if(!process.stdin.isTTY||!process.stdout.isTTY)throw new Error('Human approval requires an interactive terminal; agents must not simulate this');
+      if(!values.reviewer?.trim())throw new Error('--reviewer is required');
+      if(c.config.mode==='design-only'&&stage==='implementation')throw new Error('Design-only mode stops at specification');
+      assertPrior(c,stage);
+      const hash=stageHash(c,stage), result=validateStage(c,stage);
+      print(result);if(!result.pass)throw new Error('Quality gate failed');
+      const rl=createInterface({input:process.stdin,output:process.stdout});
+      let answer;
+      try{answer=await rl.question('Reviewed '+stage+' '+(values.selected??'')+' SHA-256 '+hash+'? Type APPROVE to confirm: ');}finally{rl.close();}
+      if(answer!=='APPROVE')throw new Error('Approval cancelled');
+      const fresh=context();
+      print(record(fresh,stage,{hash,reviewer:values.reviewer,selected:values.selected}));break;
+    }
+    case 'reject': reject(c,stage,values.reason);console.log('Rejected '+stage);break;
+    case 'gate': {
+      if(c.config.mode==='design-only'&&stage==='implementation')throw new Error('Design-only mode does not permit implementation');
+      const gate=status(c).find(s=>s.stage===stage);
+      if(gate?.status!=='approved')throw new Error('Gate not approved: '+stage);
+      print(gate);break;
+    }
+    case 'browser-audit': assertPrior(c,'implementation');requirePass(await browserAudit(c,positionals));break;
+    case 'audit': assertPrior(c,'implementation');requirePass(audit(c));break;
+    case 'new-cycle': newCycle(c);console.log('Previous cycle archived; new cycle initialized.');break;
+    case 'report': print({gates:status(c),history:c.state.history});break;
+    default: throw new Error('Unknown command: '+command);
+  }
+}
+main().catch(e=>{console.error('DesignFlow: '+e.message);process.exitCode=1;});

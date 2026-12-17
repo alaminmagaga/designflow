@@ -1,1 +1,91 @@
-# designflow
+# DesignFlow
+
+A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
+
+## Install in any project
+
+Requires Node.js 20+. No service, API key or package dependency for the core. This repository is not published to npm; install from GitHub or clone and install the local directory.
+
+```sh
+npm install -g github:alaminmagaga/designflow
+cd /path/to/your/project
+designflow init --name "My Product" --mode greenfield
+```
+
+Or use `npm install --save-dev github:alaminmagaga/designflow` and prefix commands with `npx`. For reproducible installs pin a reviewed commit SHA. Commit the generated .designflow configuration and artifacts if appropriate; avoid sensitive research, real personal data and credentials. Existing AGENTS.md and CLAUDE.md are preserved and receive an appended instruction.
+
+**Give your coding agent this instruction:**
+
+> Read .designflow/AGENT.md, WORKFLOW.md and ANTI-SLOP.md. Inspect my repository and complete the research and brief. Generate three genuinely distinct visual directions as responsive local HTML previews, run the quality checks and present them for my selection. Stop before production implementation. Do not approve anything on my behalf.
+
+## Workflow
+
+1. Set the intended production UI sourcePaths (e.g. ["src", "public/styles.css"]) in .designflow/config.json before first approval. Narrow paths to actual UI source; do not include dependencies or the whole repo. Paths can be created during implementation.
+2. Agent completes brief/research/references and creates directions/<slug>/index.html and rationale.md for each of at least 3 directions (quick-change permits one). Complete direction review evidence.
+3. Run `designflow preview`, inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
+4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
+5. Agent checks `designflow gate specification` before building production UI. Implement only the approved design.
+6. Run project tests, install optional QA tooling below, review real screenshots and record keyboard/flows/manual checks in qa/manual.md. Fill implementation review and changes.md. Run `designflow browser-audit http://localhost:3000/` (include all representative local route URLs), `designflow audit`, and `designflow validate implementation`. Then human runs `designflow approve implementation --reviewer "Your Name"`.
+7. `designflow gate implementation` checks final approval. Reject a stage with `designflow reject direction --reason "Needs clearer hierarchy"`; downstream approvals are invalidated. `designflow new-cycle` archives evidence for another feature or design iteration.
+
+A new project gets:
+- project brief, source-backed research and reference board
+- visual directions and accepted prototype
+- DESIGN.md, tokens, UX flows, component matrix and plan
+- anti-slop rules and separate scored reviews
+- human approval history, SHA-256 artifact binding, QA reports and archive
+- AGENTS.md / CLAUDE.md cross-agent entry points
+
+Modes: greenfield, brownfield, feature, redesign, quick-change, audit-only, design-only, extraction. Read the generated workflow for scope differences. Audit-only/extraction are discovery guidance; design-only blocks final implementation approval.
+
+## Anti-slop engine
+
+Ten visual review dimensions (identity, hierarchy, layout, color, typography, imagery, copy, interaction, accessibility, responsiveness). Each requires concrete evidence and a score out of 10. Default threshold 80/100; unresolved blockers fail validation. Human judgement and actual screenshots remain mandatory.
+
+Specification and implementation validation also calculate contrast for explicitly declared semantic foreground/background token pairs (4.5:1 normal text; 3:1 large text). This does not check every rendered color combination.
+
+Static heuristics scan common UI source files for raw colors, gradients, glow, generic marketing language, emoji icons, excessive explicit fonts, missing image alt, empty buttons, repetitive cards and motion. Configure severities and specific reasoned exceptions in rules.json before review. Heuristics have false positives and false negatives; they do not determine originality or guarantee WCAG compliance.
+
+## Browser QA
+
+In the consuming project:
+
+```sh
+npm install -D playwright @axe-core/playwright
+npx playwright install chromium
+# run your normal local development server in another terminal
+designflow browser-audit http://localhost:3000/ http://localhost:3000/dashboard
+designflow audit
+```
+
+Browser runner captures screenshots at 390, 768 and 1440px, checks page errors/HTTP failure, vertical-page horizontal overflow and WCAG 2.0/2.1 AA tagged axe checks. It blocks missing/stale/failed browser evidence. It does not perform authenticated scenario automation or visual regression comparisons; add project-specific Playwright tests, keyboard, screen reader and device testing. Local URLs only; use non-sensitive test accounts/data.
+
+## MCP
+
+Optional dependency-free read-only stdio server. Example host configuration (adjust paths to host documentation):
+
+```json
+{
+  "mcpServers": {
+    "designflow": {
+      "command": "designflow-mcp",
+      "cwd": "/absolute/path/to/your/project"
+    }
+  }
+}
+```
+
+It exposes status, instructions, rubric review and source scan only. It cannot approve or write files. If a host doesn't support cwd, use a wrapper that changes into the correct project directory. Third-party services are optional; see [integration registry](templates/INTEGRATIONS.md).
+
+## Security and CI
+
+Approval hashes detect changed evidence and source. Interactive confirmation is a convention, not strong authentication; a user or agent with write access could edit local files or simulate a terminal. Protect the default branch, require independent human PR reviews and trusted CI, protect policy and workflow files, and do not grant autonomous agents the human review role. See [CI guidance](docs/ci.md). This is a tool for design governance, not a sandbox, autonomous designer, or certified accessibility scanner.
+
+## Develop
+
+```sh
+npm run check
+npm pack --dry-run
+```
+
+The core is portable dependency-free JavaScript (ES modules). Optional browser packages are installed in the consuming project. The framework delegates visual generation to the user's coding/design agent, and works without a commercial design tool.
