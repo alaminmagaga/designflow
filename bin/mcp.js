@@ -2,20 +2,27 @@
 import readline from 'node:readline';
 import fs from 'node:fs';
 import {context,status,safe} from '../src/workflow.js';
+import {activeProfile,directionAssessment,listProfiles} from '../src/intelligence.js';
 import {review,scan} from '../src/quality.js';
 const tools=[
+  {name:'designflow_intelligence',description:'Read active product profile and curated design references',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_profiles',description:'List available product design profiles',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_directions',description:'Evaluate direction evidence and diversity without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_status',description:'Read current human approval status',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_instructions',description:'Read local workflow, anti-slop rules and agent instructions',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_review',description:'Read a stage visual review result',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},required:['stage'],additionalProperties:false}},
-  {name:'designflow_scan',description:'Run read-only heuristic scan of configured source files',inputSchema:{type:'object',properties:{},additionalProperties:false}}
+  {name:'designflow_scan',description:'Run read-only heuristic scan of direction, specification or implementation source',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}}
 ];
 function call(name,args) {
   const c=context();
   switch(name) {
     case 'designflow_status':return status(c);
+    case 'designflow_intelligence':return activeProfile(c);
+    case 'designflow_profiles':return listProfiles();
+    case 'designflow_directions':return directionAssessment(c);
     case 'designflow_instructions':return ['AGENT.md','WORKFLOW.md','ANTI-SLOP.md'].map(f=>fs.readFileSync(safe(c.root,'.designflow/'+f),'utf8')).join('\n\n');
     case 'designflow_review':if(!['direction','specification','implementation'].includes(args.stage))throw new Error('Invalid stage');return review(c,args.stage);
-    case 'designflow_scan':return scan(c,c.config.sourcePaths);
+    case 'designflow_scan':{const targets={direction:['.designflow/directions'],specification:['.designflow/prototype'],implementation:c.config.sourcePaths};const stage=args.stage??'implementation';if(!Object.hasOwn(targets,stage))throw new Error('Invalid stage');return scan(c,targets[stage]);}
     default:throw new Error('Unknown tool');
   }
 }

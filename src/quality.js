@@ -1,5 +1,7 @@
 import fs from 'node:fs';
-import path from 'node:path';
+import {scan} from './anti-slop.js';
+import {directionAssessment} from './intelligence.js';
+export {scan} from './anti-slop.js';
 import { files,safe,readJSON,sourceDigest,writeJSON,browserEvidence } from './workflow.js';
 export const categories=['identity','hierarchy','layout','color','typography','imagery','copy','interaction','accessibility','responsiveness'];
 export function review(ctx,stage) {
@@ -16,44 +18,6 @@ export function review(ctx,stage) {
   if(score<min) issues.push('Visual review score '+score+' below '+min);
   if(!Array.isArray(data.blockers)||data.blockers.length!==0) issues.push('Resolve all review blockers');
   return {score,issues,pass:issues.length===0};
-}
-const sourceExt=/\.(html?|css|scss|sass|less|js|ts|jsx|tsx|vue|svelte|astro)$/i;
-export function scan(ctx,paths) {
-  const rules=readJSON(safe(ctx.root,'.designflow/rules.json'));
-  const known=new Set(['raw-color','gradient','glow','decorative-badge','emoji-icon','font-count','missing-img-alt','empty-button','motion','card-density']);
-  const findings=[];
-  const fontFamilies=new Set();
-  const supported=paths.flatMap(p=>files(ctx.root,p)).filter(p=>sourceExt.test(p));
-  if(!supported.length) findings.push({rule:'no-source',severity:'block',file:'-',line:0,message:'No supported UI source files'});
-  for(const file of [...new Set(supported)]) {
-    const content=fs.readFileSync(safe(ctx.root,file),'utf8');
-    // Heuristics, deliberately not a parser or an accessibility certification.
-    const emit=(rule,index,message)=>{
-      const severity=rules.severity?.[rule]??'warn';
-      if(!['warn','block','off'].includes(severity)) throw new Error('Invalid severity: '+rule);
-      if(severity==='off') return;
-      const line=content.slice(0,index).split('\n').length;
-      const exception=rules.exceptions?.find(x=>x.rule===rule&&x.file===file&&x.line===line&&typeof x.reason==='string'&&x.reason.trim().length>=12);
-      if(!exception) findings.push({rule,severity,file,line,message});
-    };
-    for(const [rule,re,msg] of [
-      ['raw-color',/(?:color|background(?:-color)?|border(?:-color)?|fill|stroke)\s*:\s*(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\()/gi,'Use a semantic color token outside token definitions'],
-      ['gradient',/(?:linear|radial|conic)-gradient\(|\bbg-gradient-to-/gi,'Justify gradient in approved visual direction'],
-      ['glow',/\b(?:shadow-2xl|shadow-xl|backdrop-blur(?:-\w+)?|drop-shadow-2xl)\b/gi,'Check effect against approved elevation system'],
-      ['decorative-badge',/\b(?:AI-powered|cutting-edge|next-generation|revolutionize|unlock your potential)\b/gi,'Replace generic marketing copy unless justified'],
-      ['emoji-icon',/\p{Extended_Pictographic}/gu,'Check emoji is meaningful, not a default UI icon'],
-      ['missing-img-alt',/<img\b(?![^>]*\balt\s*=)[^>]*>/gi,'Image needs alt text (empty for decorative images)'],
-      ['empty-button',/<button\b(?![^>]*(?:aria-label|aria-labelledby|title)\s*=)[^>]*>\s*<\/button>/gi,'Button needs an accessible name'],
-      ['motion',/\banimate-(?:pulse|bounce|spin)\b/gi,'Check reduced motion and purposeful animation']
-    ]) for(const match of content.matchAll(re)) emit(rule,match.index,msg);
-    for(const m of content.matchAll(/font-family\s*:\s*([^;{}]+)/gi)) if(!m[1].includes('var(')) fontFamilies.add(m[1].trim().split(',')[0].replace(/['"]/g,''));
-    const cards=[...content.matchAll(/class(?:Name)?\s*=\s*["'][^"']*\b(?:rounded-xl|rounded-2xl|card)\b[^"']*["']/gi)];
-    if(cards.length>=8) emit('card-density',cards[0].index,'Review repetitive card layout; use meaningful grouping');
-    if(fontFamilies.size>(rules.maxFontFamilies??2)) emit('font-count',0,'More unique explicit font families than configured');
-  }
-  for(const rule of Object.keys(rules.severity??{})) if(!known.has(rule)) throw new Error('Unknown rule: '+rule);
-  const blocking=findings.filter(x=>x.severity==='block').length;
-  return {pass:blocking===0,blocking,warnings:findings.length-blocking,files:supported.length,findings};
 }
 export function contrastRatio(a,b) {
   const lum=hex=>{
@@ -87,7 +51,8 @@ export function validateStage(ctx,stage) {
   else paths=ctx.config.sourcePaths;
   const lint=scan(ctx,paths);
   const contrast=stage==='direction'?null:tokenContrast(ctx);
-  return {pass:visual.pass&&lint.pass&&(contrast?.pass??true),visual,lint,contrast};
+  const directions=stage==='direction'?directionAssessment(ctx):null;
+  return {pass:visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true),visual,lint,contrast,directions};
 }
 export function audit(ctx) {
   const source=scan(ctx,ctx.config.sourcePaths);

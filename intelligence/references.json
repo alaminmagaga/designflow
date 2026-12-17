@@ -1,0 +1,72 @@
+[
+  {
+    "id": "wcag",
+    "title": "W3C Web Content Accessibility Guidelines 2.2",
+    "url": "https://www.w3.org/TR/WCAG22/",
+    "kind": "standard",
+    "use": "Select applicable accessibility criteria, including contrast, focus, labels and keyboard; verify with manual and automated tests."
+  },
+  {
+    "id": "govuk",
+    "title": "GOV.UK Design System patterns",
+    "url": "https://design-system.service.gov.uk/patterns/",
+    "kind": "public design system",
+    "use": "Study task flows, questions, service availability, confirmation and error recovery; adapt rather than copy its identity."
+  },
+  {
+    "id": "uswds",
+    "title": "U.S. Web Design System design principles",
+    "url": "https://designsystem.digital.gov/design-principles/",
+    "kind": "public design system",
+    "use": "Use user needs, trust, accessible content and testing as design review questions; localize for the actual audience."
+  },
+  {
+    "id": "nhs",
+    "title": "NHS digital service manual design principles",
+    "url": "https://service-manual.nhs.uk/design-system/design-principles",
+    "kind": "public service design guide",
+    "use": "Consider people, accessibility and the complete service journey. Do not treat it as a medical or regulatory authority for another jurisdiction."
+  },
+  {
+    "id": "hax",
+    "title": "Microsoft HAX Guidelines for Human-AI Interaction",
+    "url": "https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/",
+    "kind": "research-based interaction guidance",
+    "use": "Plan for initial expectations, ordinary interaction, mistakes and changes over time; use as input to original product UX."
+  },
+  {
+    "id": "tokens",
+    "title": "Design Tokens Community Group",
+    "url": "https://www.w3.org/community/design-tokens/",
+    "kind": "community specification",
+    "use": "Study interoperable semantic token modeling. DesignFlow's simple JSON format is not a full DTCG implementation."
+  },
+  {
+    "id": "carbon-color",
+    "title": "IBM Carbon data visualization color guidance",
+    "url": "https://www.carbondesignsystem.com/building-blocks/data-visualization/color-palettes",
+    "kind": "design system guide",
+    "use": "Differentiate categorical and ordered data encodings; design an original accessible product palette rather than reuse IBM branding."
+  },
+  {
+    "id": "carbon-spacing",
+    "title": "IBM Carbon spacing",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview",
+    "kind": "design system guide",
+    "use": "Study tokenized spacing and density; choose a project-specific scale."
+  },
+  {
+    "id": "carbon-type",
+    "title": "IBM Carbon typography strategies",
+    "url": "https://www.carbondesignsystem.com/building-blocks/foundations/typography/style-strategies",
+    "kind": "design system guide",
+    "use": "Distinguish expressive editorial hierarchy from task-focused product typography."
+  },
+  {
+    "id": "nng",
+    "title": "Nielsen Norman Group usability heuristics",
+    "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+    "kind": "interaction design research guidance",
+    "use": "Review system feedback, understandable language, user control, error prevention and recovery; verify with actual users."
+  }
+]

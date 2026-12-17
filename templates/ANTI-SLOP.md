@@ -13,3 +13,6 @@ Good design is authored for its audience and task, not determined by a trendy st
 - Evidence: review real screenshots at each gate; compare to brief and approved prototype. A visual score is a structured human/agent judgement, not a calibrated AI detector.
 
 Static checks are intentionally heuristics. Warnings require review; blockers must be fixed or documented in rules.json with a specific file, line and reason approved by the human. Never blanket-disable rules to pass.
+
+## v1.1 context-aware diagnostics
+Profiles provide review thresholds for font families, explicit colors, gradients and card-like classes. The scanner tracks those metrics per direction rather than incorrectly treating alternatives as one product. Additional checks flag stock utility palettes, arbitrary token-like values, oversize headings, generic copy, multiple decorative effects, focus suppression, autoplay, zoom restrictions and motion without recognizable reduced-motion rules. A text/CSS regex scanner can miss dynamic styles or flag legitimate patterns (especially source code, chart palettes and reference examples). Check the actual rendered page before resolving warnings. Zoom restrictions are a default blocker. Warnings are not proof of generic design. Exact line-specific documented exceptions appear in scan output. Do not use blanket exceptions or turn off rules to hide defects.

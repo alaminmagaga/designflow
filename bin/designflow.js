@@ -3,11 +3,17 @@ import fs from 'node:fs';
 import {parseArgs} from 'node:util';
 import {createInterface} from 'node:readline/promises';
 import {init,context,status,stageHash,record,reject,assertPrior,newCycle} from '../src/workflow.js';
-import {validateStage,audit} from '../src/quality.js';
+import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {preview} from '../src/preview.js';
+import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAssessment} from '../src/intelligence.js';
 const help=`DesignFlow — design first, implement only after approval
-  designflow init [--name NAME] [--mode MODE]
+  designflow init [--name NAME] [--mode MODE] [--profile ID]
+  designflow profiles
+  designflow intelligence [--profile ID]
+  designflow upgrade [--profile ID]
+  designflow directions
+  designflow scan [direction|specification|implementation]
   designflow status
   designflow doctor
   designflow preview [--port 4173]
@@ -26,12 +32,18 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'}}});
   const stage=positionals[0];
+  if(command==='profiles'){print(listProfiles());return;}
+  if(command==='intelligence'&&values.profile){print(getProfile(values.profile));return;}
   if(command==='init'){const c=init(process.cwd(),values);console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
   const c=context();
   switch(command) {
-    case 'status': print({project:c.config.name,mode:c.config.mode,cycle:c.state.cycle,gates:status(c)});break;
+    case 'status': print({project:c.config.name,mode:c.config.mode,profile:c.config.profile??'legacy',cycle:c.state.cycle,gates:status(c)});break;
+    case 'intelligence': print(activeProfile(c));break;
+    case 'upgrade': {const result=activateIntelligence(c,values.profile??c.config.profile??'general');print({profile:result.id,message:'Intelligence updated; inspect creative-brief.json and direction metadata. Changed artifacts invalidate previous approvals.'});break;}
+    case 'directions': requirePass(directionAssessment(c));break;
+    case 'scan': {const targets={direction:['.designflow/directions'],specification:['.designflow/prototype'],implementation:c.config.sourcePaths};const target=stage??'implementation';if(!Object.hasOwn(targets,target))throw new Error('Unknown scan stage');requirePass(scan(c,targets[target]));break;}
     case 'doctor': print({node:process.version,project:c.config.name,mode:c.config.mode,sourcePaths:c.config.sourcePaths,notes:['Core workflow uses no third-party packages','Browser audit requires project-local playwright and @axe-core/playwright','MCP is optional; no remote dependencies required']});break;
     case 'preview': {
       const port=Number(values.port??4173);

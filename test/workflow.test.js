@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {init,context,stageHash,record,status,assertPrior,reject,newCycle,writeJSON,digest,safe,sourceDigest} from '../src/workflow.js';
 import {scan,review,categories,audit,contrastRatio,tokenContrast} from '../src/quality.js';
 import {preview} from '../src/preview.js';
+import {activeProfile} from '../src/intelligence.js';
 function fixture(t) {
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -22,10 +23,14 @@ function fill(f,stage) {
   const data={categories:Object.fromEntries(categories.map(k=>[k,{score:9,evidence:'Evidence from actual screen review'}])),blockers:[]};
   f.put('.designflow/reviews/'+stage+'.json',JSON.stringify(data));
   if(stage==='direction') {
+    const text='Concrete synthetic fixture evidence for the product';
+    f.put('.designflow/creative-brief.json',JSON.stringify({...Object.fromEntries(['audience','primaryTask','brandEvidence','visualObjective','contentStrategy','constraints','antiGenericStrategy'].map(k=>[k,text])),states:Object.fromEntries(activeProfile(f.c).requiredStates.map(k=>[k,{status:'planned',evidence:text}]))}));
+
     for(const n of ['brief','research','references'])f.put('.designflow/'+n+'.md','Completed product evidence.');
     for(const slug of ['a','b','c']) {
       f.put('.designflow/directions/'+slug+'/index.html','<h1>Direction '+slug+'</h1>');
       f.put('.designflow/directions/'+slug+'/rationale.md','Direction '+slug+' rationale');
+      f.put('.designflow/directions/'+slug+'/direction.json',JSON.stringify(Object.fromEntries(['layout','palette','typography','density','visualAnchor','tradeoffs'].map(k=>[k,'Synthetic '+k+' alternative '+slug]))));
     }
   } else if(stage==='specification') {
     for(const n of ['DESIGN','flows','components','implementation-plan'])f.put('.designflow/'+n+'.md','Completed specification.');
@@ -103,7 +108,7 @@ test('CLI refuses non-interactive approval and MCP exposes no write tools',t=>{
   const r=spawnSync(process.execPath,[cli.pathname,'approve','direction','--reviewer','test'],{cwd:f.root,encoding:'utf8'});
   assert.equal(r.status,1);assert.match(r.stderr,/interactive terminal/);
   const m=spawnSync(process.execPath,[new URL('../bin/mcp.js',import.meta.url).pathname],{cwd:f.root,encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
-  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,4);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
+  assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,7);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
 });
 
 test('contrast pairs calculate WCAG contrast and reject insufficient contrast',t=>{

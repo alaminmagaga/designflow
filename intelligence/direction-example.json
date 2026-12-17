@@ -1,0 +1,8 @@
+{
+  "layout": "Task-led directory with a search-first main region",
+  "palette": "Muted brand-tinted canvas with restrained action accent",
+  "typography": "Readable humanist sans for labels and body text",
+  "density": "Compact searchable list with generous row spacing",
+  "visualAnchor": "Local service categories and a prominent result count",
+  "tradeoffs": "Prioritizes task speed over large promotional storytelling"
+}

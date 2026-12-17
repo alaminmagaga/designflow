@@ -1,5 +1,4 @@
 {
-  "maxFontFamilies": 2,
   "severity": {
     "raw-color": "warn",
     "gradient": "warn",
@@ -10,7 +9,25 @@
     "missing-img-alt": "block",
     "empty-button": "block",
     "motion": "warn",
-    "card-density": "warn"
+    "card-density": "warn",
+    "stock-palette": "warn",
+    "arbitrary-value": "warn",
+    "large-radius": "warn",
+    "generic-copy": "warn",
+    "decorative-eyebrow": "warn",
+    "focus-suppression": "warn",
+    "zoom-restriction": "block",
+    "oversized-heading": "warn",
+    "autoplay-media": "warn",
+    "palette-complexity": "warn",
+    "gradient-density": "warn",
+    "template-gradient": "warn",
+    "token-spacing": "warn",
+    "unreduced-motion": "warn",
+    "repetitive-utility": "warn",
+    "generic-control": "warn",
+    "unapproved-color": "warn"
   },
-  "exceptions": []
+  "exceptions": [],
+  "limits": {}
 }

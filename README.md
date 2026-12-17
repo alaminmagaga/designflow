@@ -9,19 +9,19 @@ Requires Node.js 20+. No service, API key or package dependency for the core. Th
 ```sh
 npm install -g github:alaminmagaga/designflow
 cd /path/to/your/project
-designflow init --name "My Product" --mode greenfield
+designflow init --name "My Product" --mode greenfield --profile general
 ```
 
 Or use `npm install --save-dev github:alaminmagaga/designflow` and prefix commands with `npx`. For reproducible installs pin a reviewed commit SHA. Commit the generated .designflow configuration and artifacts if appropriate; avoid sensitive research, real personal data and credentials. Existing AGENTS.md and CLAUDE.md are preserved and receive an appended instruction.
 
 **Give your coding agent this instruction:**
 
-> Read .designflow/AGENT.md, WORKFLOW.md and ANTI-SLOP.md. Inspect my repository and complete the research and brief. Generate three genuinely distinct visual directions as responsive local HTML previews, run the quality checks and present them for my selection. Stop before production implementation. Do not approve anything on my behalf.
+> Read .designflow/AGENT.md, WORKFLOW.md, ANTI-SLOP.md and DESIGN-INTELLIGENCE.md. Inspect my repository and complete the research and brief. Generate three genuinely distinct visual directions as responsive local HTML previews, run the quality checks and present them for my selection. Stop before production implementation. Do not approve anything on my behalf.
 
 ## Workflow
 
 1. Set the intended production UI sourcePaths (e.g. ["src", "public/styles.css"]) in .designflow/config.json before first approval. Narrow paths to actual UI source; do not include dependencies or the whole repo. Paths can be created during implementation.
-2. Agent completes brief/research/references and creates directions/<slug>/index.html and rationale.md for each of at least 3 directions (quick-change permits one). Complete direction review evidence.
+2. Agent completes brief/research/references and creative-brief.json, then creates directions/<slug>/index.html, rationale.md and direction.json for each of at least 3 directions (quick-change permits one). Run designflow directions and designflow scan direction. Complete direction review evidence.
 3. Run `designflow preview`, inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
 4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
 5. Agent checks `designflow gate specification` before building production UI. Implement only the approved design.
@@ -38,13 +38,34 @@ A new project gets:
 
 Modes: greenfield, brownfield, feature, redesign, quick-change, audit-only, design-only, extraction. Read the generated workflow for scope differences. Audit-only/extraction are discovery guidance; design-only blocks final implementation approval.
 
+## Design intelligence (v1.1)
+
+```sh
+designflow profiles
+designflow intelligence --profile civic-tech
+designflow init --name "Community services" --profile civic-tech
+# In an existing initialized project:
+designflow upgrade --profile civic-tech
+designflow intelligence
+designflow directions
+designflow scan direction
+designflow scan specification
+designflow scan implementation
+```
+
+Profiles: general, enterprise-saas, productivity, civic-tech, healthcare, climate-geospatial, data-analytics, education, ngo-institutional, mobile-low-bandwidth, ai-assistant. They provide design goals, composition, color and typography guidance, anti-patterns, required states, context-sensitive review thresholds and curated source links. No profile forces a specific visual aesthetic or copies a design system.
+
+New projects receive a profile snapshot, design intelligence playbook, and a creative brief. Complete the creative brief and each direction's structured metadata; see [intelligence guide](docs/intelligence.md). Exact duplicate HTML plus local asset content and alternatives that differ only in declared palette fail review. A similar tag sequence is an advisory signal, not a visual similarity judgment. Human visual review remains essential.
+
+Existing v1.0 projects keep their legacy workflow until explicitly upgraded. Upgrade installs or updates the profile snapshot and playbook, preserves previous research and designs, and makes changed approvals stale. Revalidate before continuing. Back up your project or commit changes before upgrading.
+
 ## Anti-slop engine
 
 Ten visual review dimensions (identity, hierarchy, layout, color, typography, imagery, copy, interaction, accessibility, responsiveness). Each requires concrete evidence and a score out of 10. Default threshold 80/100; unresolved blockers fail validation. Human judgement and actual screenshots remain mandatory.
 
 Specification and implementation validation also calculate contrast for explicitly declared semantic foreground/background token pairs (4.5:1 normal text; 3:1 large text). This does not check every rendered color combination.
 
-Static heuristics scan common UI source files for raw colors, gradients, glow, generic marketing language, emoji icons, excessive explicit fonts, missing image alt, empty buttons, repetitive cards and motion. Configure severities and specific reasoned exceptions in rules.json before review. Heuristics have false positives and false negatives; they do not determine originality or guarantee WCAG compliance.
+The advanced source scanner includes 27 configured rule IDs and reports scope-specific metrics such as background values, palette complexity, stock color utilities, font families, gradients, literal spacing, card-like containers, token drift and motion. It flags raw colors, gradients, glow, generic copy, emojis, oversize headings, focus suppression, missing image alt, empty buttons, zoom restrictions and other patterns. The no-source guard is separate. Profile thresholds are heuristics, not universal aesthetics. Configure severities and specific reasoned exceptions in rules.json before review. Heuristics have false positives and false negatives; they do not determine originality or guarantee WCAG compliance.
 
 ## Browser QA
 
@@ -75,7 +96,7 @@ Optional dependency-free read-only stdio server. Example host configuration (adj
 }
 ```
 
-It exposes status, instructions, rubric review and source scan only. It cannot approve or write files. If a host doesn't support cwd, use a wrapper that changes into the correct project directory. Third-party services are optional; see [integration registry](templates/INTEGRATIONS.md).
+It exposes status, instructions, rubric review, stage-specific source scan, profile list, active intelligence and direction assessment. It cannot approve or write files. If a host doesn't support cwd, use a wrapper that changes into the correct project directory. Third-party services are optional; see [integration registry](templates/INTEGRATIONS.md).
 
 ## Security and CI
 

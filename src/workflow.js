@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import {activateIntelligence,getProfile,directionAssessment} from './intelligence.js';
 const templateRoot = fileURLToPath(new URL('../templates/', import.meta.url));
 export const modes = ['greenfield','brownfield','feature','redesign','quick-change','audit-only','design-only','extraction'];
 export const stages = ['direction','specification','implementation'];
@@ -58,9 +59,10 @@ function create(p,content) {
   fs.mkdirSync(path.dirname(p),{recursive:true});
   try {fs.writeFileSync(p,content,{flag:'wx'});} catch(e) {if(e.code!=='EEXIST') throw e;}
 }
-export function init(root,{name=path.basename(root),mode='greenfield'}={}) {
+export function init(root,{name=path.basename(root),mode='greenfield',profile='general'}={}) {
   root=fs.realpathSync(root);
   if (!modes.includes(mode)) throw new Error('Unknown mode: '+mode);
+  getProfile(profile);
   const base=safe(root,'.designflow');
   if (fs.existsSync(base)) throw new Error('.designflow already exists; use status or new-cycle');
   for(const rel of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','rules.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json','WORKFLOW.md','ANTI-SLOP.md','INTEGRATIONS.md','AGENT.md'])
@@ -74,6 +76,8 @@ export function init(root,{name=path.basename(root),mode='greenfield'}={}) {
     if (!fs.existsSync(p)) create(p,'# Project agent instructions\n'+block);
     else if (!fs.readFileSync(p,'utf8').includes('<!-- designflow:start -->')) fs.appendFileSync(p,block);
   }
+  const initialized=context(root);
+  activateIntelligence(initialized,profile);
   return context(root);
 }
 export function required(ctx,stage) {
@@ -89,6 +93,11 @@ export function required(ctx,stage) {
     for(const opt of options) {
       for(const file of ['index.html','rationale.md']) nonempty(root,prefix+'directions/'+opt.name+'/'+file);
     }
+  }
+  if(stage==='direction'&&config.intelligenceVersion) {
+    const assessment=directionAssessment(ctx);
+    if(!assessment.pass)throw new Error(assessment.issues.join('; '));
+    paths.push(prefix+'intelligence.json',prefix+'creative-brief.json',prefix+'DESIGN-INTELLIGENCE.md');
   }
   if(stage==='specification') {
     nonempty(root,prefix+'prototype/index.html');
@@ -191,6 +200,6 @@ export function newCycle(ctx) {
   fs.mkdirSync(archive,{recursive:true});
   for(const n of fs.readdirSync(ctx.base).filter(n=>n!=='archive')) fs.cpSync(safe(ctx.root,'.designflow/'+n),path.join(archive,n),{recursive:true,errorOnExist:true,force:false});
   for(const n of ['directions','prototype','qa']) {fs.rmSync(safe(ctx.root,'.designflow/'+n),{recursive:true});fs.mkdirSync(safe(ctx.root,'.designflow/'+n));}
-  for(const n of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json']) fs.copyFileSync(path.join(templateRoot,n),safe(ctx.root,'.designflow/'+n));
+  for(const n of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json',...(ctx.config.intelligenceVersion?['creative-brief.json']:[])]) fs.copyFileSync(path.join(templateRoot,n),safe(ctx.root,'.designflow/'+n));
   writeJSON(path.join(ctx.base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
 }

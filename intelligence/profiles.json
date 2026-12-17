@@ -1,0 +1,509 @@
+{
+  "general": {
+    "label": "General digital product",
+    "goals": [
+      "Clarify the main task",
+      "Establish a recognizable product identity",
+      "Make interactions predictable"
+    ],
+    "layout": [
+      "Task-first content hierarchy",
+      "Use lists, tables, forms or editorial composition as appropriate"
+    ],
+    "color": [
+      "Choose a purposeful neutral or brand-tinted surface",
+      "Reserve accent colors for actions and semantic states"
+    ],
+    "typography": [
+      "Choose for audience, language coverage and reading context"
+    ],
+    "avoid": [
+      "Generic hero plus three cards",
+      "Decorative labels that add no information"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 12,
+      "maxRepeatedCards": 8,
+      "maxGradientUses": 3
+    },
+    "references": [
+      "wcag",
+      "tokens",
+      "uswds",
+      "nng",
+      "carbon-type"
+    ]
+  },
+  "enterprise-saas": {
+    "label": "Enterprise SaaS and operations",
+    "goals": [
+      "Support repeated high-frequency work",
+      "Make permissions and status obvious",
+      "Reduce navigation and data-entry friction"
+    ],
+    "layout": [
+      "Persistent navigation when useful",
+      "Dense but legible tables, filters and detail panes",
+      "Progressive disclosure of secondary controls"
+    ],
+    "color": [
+      "Calm surfaces with a distinct brand accent",
+      "Distinguish state through labels as well as color"
+    ],
+    "typography": [
+      "Compact readable labels and tabular numbers",
+      "Avoid oversized marketing headings in workspaces"
+    ],
+    "avoid": [
+      "Card grids for every record",
+      "Oversized rounded controls and decorative gradients"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "permission-denied",
+      "unsaved-changes"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 10,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 1
+    },
+    "references": [
+      "wcag",
+      "tokens",
+      "uswds",
+      "govuk",
+      "nng",
+      "carbon-spacing",
+      "carbon-type"
+    ]
+  },
+  "productivity": {
+    "label": "Productivity and personal workflows",
+    "goals": [
+      "Reduce cognitive load",
+      "Make capture and next action fast",
+      "Respect user attention"
+    ],
+    "layout": [
+      "One clear primary workspace",
+      "Use chronological or priority groupings",
+      "Offer keyboard shortcuts without requiring them"
+    ],
+    "color": [
+      "Use quiet surfaces to preserve task hierarchy",
+      "Reserve emphasis for actionable priority"
+    ],
+    "typography": [
+      "Use legible text, clear labels and moderate density"
+    ],
+    "avoid": [
+      "Unnecessary productivity gamification",
+      "Competing notifications",
+      "Decorative KPI cards"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 10,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 1
+    },
+    "references": [
+      "wcag",
+      "tokens",
+      "govuk",
+      "nng",
+      "carbon-spacing",
+      "carbon-type"
+    ]
+  },
+  "civic-tech": {
+    "label": "Civic technology and public services",
+    "goals": [
+      "Make services discoverable and trustworthy",
+      "Support low digital literacy and multilingual use",
+      "Show authoritative sources and next steps"
+    ],
+    "layout": [
+      "Task-oriented entry points",
+      "Plain-language headings, searchable lists and step-by-step forms",
+      "Clear error recovery and contact routes"
+    ],
+    "color": [
+      "High-contrast restrained palette rooted in local brand",
+      "Never encode eligibility or status solely by color"
+    ],
+    "typography": [
+      "Readable text with Hausa, Yoruba, Igbo or other required language coverage",
+      "Avoid thin text and tiny labels"
+    ],
+    "avoid": [
+      "Corporate marketing hero dominating service access",
+      "Fake official-looking seals",
+      "Heavy decoration and bandwidth costs"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline",
+      "service-unavailable"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 10,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 1
+    },
+    "references": [
+      "govuk",
+      "uswds",
+      "wcag",
+      "nng"
+    ]
+  },
+  "healthcare": {
+    "label": "Healthcare and wellbeing",
+    "goals": [
+      "Support informed and calm decisions",
+      "Make guidance source and status clear",
+      "Protect privacy and avoid false reassurance"
+    ],
+    "layout": [
+      "Prioritize actionable information and help routes",
+      "Clear consent and review steps",
+      "Avoid crowded clinical information"
+    ],
+    "color": [
+      "Calm, accessible brand palette",
+      "Reserve urgency colors for clearly labelled relevant states"
+    ],
+    "typography": [
+      "Plain language and generous readability",
+      "Use accessible sizes on mobile"
+    ],
+    "avoid": [
+      "False progress indicators",
+      "Unverified clinical claims",
+      "Decorative trust badges"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline",
+      "help-unavailable"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 10,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 1
+    },
+    "references": [
+      "nhs",
+      "wcag",
+      "govuk",
+      "nng"
+    ]
+  },
+  "climate-geospatial": {
+    "label": "Climate intelligence and geospatial products",
+    "goals": [
+      "Show uncertainty and time clearly",
+      "Make map legends interpretable",
+      "Support action across connection quality"
+    ],
+    "layout": [
+      "Map or analysis canvas with contextual details",
+      "Legend, source, units and observation date near the data",
+      "Offer a non-map alternative"
+    ],
+    "color": [
+      "Perceptually ordered scales for quantitative data",
+      "Distinct categories with labels and redundant cues",
+      "Separate map symbology from brand accent"
+    ],
+    "typography": [
+      "Readable labels and units",
+      "Tabular figures for comparisons"
+    ],
+    "avoid": [
+      "Misleading rainbow scale or unlabelled thresholds",
+      "Decorative charts and fake live indicators"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline",
+      "data-stale"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 24,
+      "maxRepeatedCards": 8,
+      "maxGradientUses": 4
+    },
+    "references": [
+      "wcag",
+      "tokens",
+      "uswds",
+      "nng",
+      "carbon-spacing",
+      "carbon-type",
+      "carbon-color"
+    ]
+  },
+  "data-analytics": {
+    "label": "Analytics, dashboards and research",
+    "goals": [
+      "Answer questions and enable comparisons",
+      "Make data provenance visible",
+      "Explain uncertainty and missing values"
+    ],
+    "layout": [
+      "Group by decision or question",
+      "Aligned charts, tables and filters",
+      "Use appropriate chart types instead of decorative visualizations"
+    ],
+    "color": [
+      "Use semantic chart palettes separate from brand",
+      "Prefer labels and redundant encodings"
+    ],
+    "typography": [
+      "Tabular figures, units and contextual labels",
+      "Consistent axis and table hierarchy"
+    ],
+    "avoid": [
+      "A KPI card for every metric",
+      "Unlabelled axes, fabricated data or misleading scales"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "data-stale",
+      "no-results"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 24,
+      "maxRepeatedCards": 10,
+      "maxGradientUses": 3
+    },
+    "references": [
+      "wcag",
+      "tokens",
+      "uswds",
+      "nng",
+      "carbon-spacing",
+      "carbon-type",
+      "carbon-color"
+    ]
+  },
+  "education": {
+    "label": "Education, learning and assessments",
+    "goals": [
+      "Make learning goals and progress meaningful",
+      "Reduce distraction",
+      "Support learners of different ages and abilities"
+    ],
+    "layout": [
+      "Show one clear next action",
+      "Chunk learning content",
+      "Give clear progress and resume states"
+    ],
+    "color": [
+      "Distinct learning and feedback states",
+      "Use playful color only when it supports the learner"
+    ],
+    "typography": [
+      "Readable question and instructional text",
+      "Avoid excessive type variation"
+    ],
+    "avoid": [
+      "Confetti for routine actions",
+      "Ambiguous timer states",
+      "Unnecessary leaderboards"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline",
+      "resume"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 12,
+      "maxRepeatedCards": 8,
+      "maxGradientUses": 2
+    },
+    "references": [
+      "wcag",
+      "govuk",
+      "uswds",
+      "nng",
+      "carbon-type"
+    ]
+  },
+  "ngo-institutional": {
+    "label": "NGO, institutional and public-interest websites",
+    "goals": [
+      "Tell an evidence-backed story",
+      "Make services, impact and involvement easy to find",
+      "Show authentic people and context"
+    ],
+    "layout": [
+      "Editorial pacing, purposeful image-led sections and impact evidence",
+      "Clear information architecture and action routes"
+    ],
+    "color": [
+      "Use a grounded brand palette with editorial neutrals",
+      "Keep charts and campaign accents consistent"
+    ],
+    "typography": [
+      "Readable long-form body type with distinctive headline hierarchy"
+    ],
+    "avoid": [
+      "Unsubstantiated impact numbers",
+      "Generic stock images presented as beneficiaries",
+      "Repeated feature cards"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 14,
+      "maxRepeatedCards": 8,
+      "maxGradientUses": 3
+    },
+    "references": [
+      "wcag",
+      "uswds",
+      "govuk",
+      "nng",
+      "carbon-type"
+    ]
+  },
+  "mobile-low-bandwidth": {
+    "label": "Mobile-first and low-bandwidth",
+    "goals": [
+      "Keep core task available on small screens and limited data",
+      "Support first-time users",
+      "Recover gracefully from interrupted connections"
+    ],
+    "layout": [
+      "Single-column task flow",
+      "Prominent touch targets and simple navigation",
+      "Make downloads and sync status explicit"
+    ],
+    "color": [
+      "High contrast in changing light",
+      "Use a restrained palette and clear state labels"
+    ],
+    "typography": [
+      "Legible default sizes and required script coverage"
+    ],
+    "avoid": [
+      "Heavy decorative media and autoplay",
+      "Tiny icon-only controls",
+      "Essential action hidden behind elaborate animation"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "offline",
+      "sync-pending"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 10,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 1
+    },
+    "references": [
+      "wcag",
+      "govuk",
+      "uswds",
+      "nng"
+    ]
+  },
+  "ai-assistant": {
+    "label": "AI assistants and copilots",
+    "goals": [
+      "Set accurate expectations",
+      "Make sources, uncertainty and failure clear",
+      "Keep the user in control of consequential actions"
+    ],
+    "layout": [
+      "Organize around tasks, not necessarily chat",
+      "Offer understandable input, response and source areas",
+      "Make review and correction easy"
+    ],
+    "color": [
+      "Use product identity rather than generic AI purple glow",
+      "Distinguish generated suggestions without relying only on color"
+    ],
+    "typography": [
+      "Readable long responses and clear inline evidence",
+      "Code or data formatting where relevant"
+    ],
+    "avoid": [
+      "Fake confidence scores",
+      "Anthropomorphic claims or unsupported certainty",
+      "Sparkle icons and gradients as the entire brand"
+    ],
+    "requiredStates": [
+      "loading",
+      "empty",
+      "error",
+      "success",
+      "streaming",
+      "unavailable",
+      "user-review"
+    ],
+    "limits": {
+      "maxFontFamilies": 2,
+      "maxRawColors": 12,
+      "maxRepeatedCards": 6,
+      "maxGradientUses": 2
+    },
+    "references": [
+      "hax",
+      "wcag",
+      "tokens",
+      "nng"
+    ]
+  }
+}

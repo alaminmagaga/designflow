@@ -9,6 +9,7 @@ import {spawnSync} from 'node:child_process';
 import {init,context,record,stageHash,status,writeJSON,sourceDigest} from '../src/workflow.js';
 import {audit,categories,validateStage} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
+import {activeProfile} from '../src/intelligence.js';
 import {chromium} from 'playwright';
 const repo=fileURLToPath(new URL('../',import.meta.url));
 const cli=path.join(repo,'bin/designflow.js');
@@ -27,7 +28,7 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   fs.writeFileSync(path.join(root,'package.json'),'{"private":true}');
   const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8'});
   const put=(rel,content)=>{const p=path.join(root,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,content);};
-  assert.equal(run('init','--name','Community directory').status,0);
+  assert.equal(run('init','--name','Community directory','--profile','civic-tech').status,0);
   let c=context(root);
   c.config.sourcePaths=['src'];
   writeJSON(path.join(c.base,'config.json'),c.config);
@@ -38,9 +39,13 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   assert.equal(run('gate','specification').status,1);
   const docs={brief:'Fictional civic directory; search local service names with a simple accessible form.',research:'Synthetic validation fixture. No actual field research claimed.',references:'Original CSS patterns authored for the integration fixture; no external references.'};
   for(const [n,value] of Object.entries(docs))put('.designflow/'+n+'.md',value);
+  const evidence='Synthetic test fixture: evidence placeholder, not real field research.';
+  put('.designflow/creative-brief.json',JSON.stringify({...Object.fromEntries(['audience','primaryTask','brandEvidence','visualObjective','contentStrategy','constraints','antiGenericStrategy'].map(k=>[k,evidence])),states:Object.fromEntries(activeProfile(c).requiredStates.map(k=>[k,{status:'planned',evidence}]))}));
+  const concepts={directory:['Search-first stacked list','Muted warm green canvas','System sans type','Compact row density','Prominent result count'],editorial:['Narrow narrative reading column','White with warm brown border','Georgia editorial serif','Spacious narrative density','Editorial top border'],compact:['Responsive multi-column result grid','Cool pale blue canvas','System sans type','Dense modular tile layout','Modular directory grid']};
   for(const slug of ['directory','editorial','compact']){
     put('.designflow/directions/'+slug+'/index.html',fixturePage(slug));
     put('.designflow/directions/'+slug+'/rationale.md','Fixture direction: '+slug+'; test distinct visual treatment.');
+    put('.designflow/directions/'+slug+'/direction.json',JSON.stringify({...Object.fromEntries(['layout','palette','typography','density','visualAnchor'].map((k,i)=>[k,concepts[slug][i]])),tradeoffs:'Synthetic fixture tradeoff for '+slug}));
   }
   score('direction');assert.equal(run('validate','direction').status,0);fixtureApprove('direction');
   for(const n of ['DESIGN','flows','components','implementation-plan'])put('.designflow/'+n+'.md','Selected directory concept; search by name with keyboard-operable form and result count.');
