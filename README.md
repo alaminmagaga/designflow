@@ -2,6 +2,10 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.3.1 Trust and reliability
+
+Standard approvals now explicitly report recorded-only assurance. For production, provision independently managed Ed25519 reviewer keys and an external trust policy, then use detached signed approvals. New projects use portable v2 hashes and evidence manifests; existing projects can opt in using designflow harden. Missing screenshots still fail verification, including when stored outside Git. See [trust and evidence guide](docs/trust-and-evidence.md) and [consumer CI](docs/ci.md). Node.js 22+ is supported; MIT licence.
+
 ## v1.3 Visual Design Studio
 
 ```sh
@@ -40,7 +44,7 @@ Copy only approved snippets into the relevant host configuration; the generator 
 
 ## Install in any project
 
-Requires Node.js 20+. No service, API key or package dependency for the core. This repository is not published to npm; install from GitHub or clone and install the local directory.
+Requires Node.js 22+. No service, API key or package dependency for the core. This repository is not published to npm; install from GitHub or clone and install the local directory.
 
 ```sh
 npm install -g github:alaminmagaga/designflow

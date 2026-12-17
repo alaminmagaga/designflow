@@ -2,10 +2,11 @@
 import fs from 'node:fs';
 import {parseArgs} from 'node:util';
 import {createInterface} from 'node:readline/promises';
-import {init,context,status,stageHash,record,reject,assertPrior,newCycle} from '../src/workflow.js';
+import {init,context,status,stageHash,record,reject,assertPrior,newCycle,harden,approvalRequest,recordSigned,evidenceStatus} from '../src/workflow.js';
 import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {preview} from '../src/preview.js';
+import {approvalBytes,trustPolicy} from '../src/trust.js';
 import {studio} from '../src/studio.js';
 import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAssessment} from '../src/intelligence.js';
 import {skillList,skillContent,skillStatus,installSkills} from '../src/agents.js';
@@ -27,13 +28,17 @@ const help=`DesignFlow — design first, implement only after approval
   designflow directions
   designflow scan [direction|specification|implementation]
   designflow status
+  designflow harden [--approval-mode standard|enforced]
+  designflow approval-request <stage> --reviewer ID [--selected FOLDER]
+  designflow approve-signed <stage> --request FILE --signature FILE
+  designflow evidence-status
   designflow doctor
   designflow preview [--port 4173]
   designflow studio [--port 4180]
   designflow validate <direction|specification|implementation>
   designflow approve <stage> --reviewer NAME [--selected FOLDER] [--expected-hash SHA256]
   designflow reject <stage> --reason TEXT
-  designflow gate <direction|specification|implementation>
+  designflow gate <direction|specification|implementation> [--require-signed]
   designflow browser-audit http://localhost:3000/ [more URLs]
   designflow audit
   designflow new-cycle
@@ -45,7 +50,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'}}});
   const stage=positionals[0];
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
@@ -56,8 +61,22 @@ async function main() {
   if(command==='profiles'){print(listProfiles());return;}
   if(command==='intelligence'&&values.profile){print(getProfile(values.profile));return;}
   if(command==='init'){const c=init(process.cwd(),values);console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
+  if(values['trust-policy'])process.env.DESIGNFLOW_TRUST_POLICY=values['trust-policy'];
   const c=context();
   switch(command) {
+    case 'harden': print(harden(c,values['approval-mode']??c.config.approvalMode??'standard'));break;
+    case 'evidence-status': {const result=evidenceStatus(c);print(result);if(result.status!=='verified')process.exitCode=1;break;}
+    case 'approval-request': {
+      const hash=stageHash(c,stage);
+      if(values['expected-hash']!==undefined&&values['expected-hash']!==hash)throw new Error('Reviewed artifact hash no longer matches');
+      if(!validateStage(c,stage).pass)throw new Error('Quality gate failed');
+      process.stdout.write(approvalBytes(approvalRequest(c,stage,{hash,reviewer:values.reviewer,selected:values.selected})));break;
+    }
+    case 'approve-signed': {
+      if(!values.request||!values.signature)throw new Error('Provide --request JSON and --signature raw Ed25519 signature');
+      if(!validateStage(c,stage).pass)throw new Error('Quality gate failed');
+      print(recordSigned(c,stage,{request:JSON.parse(fs.readFileSync(values.request,'utf8')),signature:fs.readFileSync(values.signature).toString('base64')}));break;
+    }
     case 'status': print({project:c.config.name,mode:c.config.mode,profile:c.config.profile??'legacy',cycle:c.state.cycle,gates:status(c)});break;
     case 'plan': print(planProviders(c,stage));break;
     case 'install-skills': print(installSkills(c.root,values.host??'portable'));break;
@@ -79,6 +98,7 @@ async function main() {
     }
     case 'validate': assertPrior(c,stage);stageHash(c,stage);requirePass(validateStage(c,stage));break;
     case 'approve': {
+      if(trustPolicy(c))throw new Error('Enforced approval requires approval-request and approve-signed');
       if(!process.stdin.isTTY||!process.stdout.isTTY)throw new Error('Human approval requires an interactive terminal; agents must not simulate this');
       if(!values.reviewer?.trim())throw new Error('--reviewer is required');
       if(['design-only','audit-only','extraction'].includes(c.config.mode)&&stage==='implementation')throw new Error('Project mode does not permit implementation approval');
@@ -98,7 +118,8 @@ async function main() {
     case 'gate': {
       if(['design-only','audit-only','extraction'].includes(c.config.mode)&&stage==='implementation')throw new Error('Project mode does not permit implementation');
       const gate=status(c).find(s=>s.stage===stage);
-      if(gate?.status!=='approved')throw new Error('Gate not approved: '+stage);
+      if(gate?.status!=='approved')throw new Error('Gate not approved: '+stage+(gate?.reason?' — '+gate.reason:''));
+      if(values['require-signed']&&gate.assurance!=='signed')throw new Error('Gate requires independently verified signed approval');
       print(gate);break;
     }
     case 'browser-audit': assertPrior(c,'implementation');requirePass(await browserAudit(c,positionals));break;

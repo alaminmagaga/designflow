@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {activateIntelligence,getProfile,directionAssessment} from './intelligence.js';
 import {installSkills} from './agents.js';
+import {trustPolicy,verifySigned,makeRequest,sha256} from './trust.js';
 const templateRoot = fileURLToPath(new URL('../templates/', import.meta.url));
 export const modes = ['greenfield','brownfield','feature','redesign','quick-change','audit-only','design-only','extraction'];
 export const stages = ['direction','specification','implementation'];
@@ -38,12 +39,16 @@ export function files(root, rel, {ignore=[]}={}) {
   if (!stat.isDirectory()) throw new Error('Not a regular file/directory: '+rel);
   return fs.readdirSync(p).sort().filter(n=>!ignore.includes(n)).flatMap(n=>files(root,path.join(rel,n),{ignore}));
 }
-export function digest(root, paths) {
+const textExtension=/\.(?:md|txt|json|jsonc|html?|css|scss|sass|less|js|mjs|cjs|jsx|ts|tsx|vue|svelte|py|rb|php|go|rs|java|kt|xml|svg|yaml|yml|toml|ini|sql|sh|csv)$/i;
+export function digest(root, paths, version=1) {
   const items = [...new Set(paths.flatMap(p=>files(root,p)))].sort();
   if (!items.length) throw new Error('No artifacts to hash');
   const hash = crypto.createHash('sha256');
+  if(version===2)hash.update('designflow-hash-v2\0');
+  else if(version!==1)throw new Error('Unsupported hash version');
   for (const p of items) {
-    const bytes = fs.readFileSync(safe(root,p));
+    let bytes = fs.readFileSync(safe(root,p));
+    if(version===2&&textExtension.test(p)&&!bytes.includes(0)){const decoded=bytes.toString('utf8');if(Buffer.from(decoded).equals(bytes))bytes=Buffer.from(decoded.replace(/\r\n/g,'\n'));}
     hash.update(JSON.stringify([p,bytes.length])); hash.update(bytes);
   }
   return hash.digest('hex');
@@ -69,7 +74,7 @@ export function init(root,{name=path.basename(root),mode='greenfield',profile='g
   for(const rel of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','rules.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json','WORKFLOW.md','ANTI-SLOP.md','INTEGRATIONS.md','AGENT.md'])
     create(safe(root,'.designflow/'+rel),fs.readFileSync(path.join(templateRoot,rel)));
   for(const dir of ['directions','prototype','qa','archive']) fs.mkdirSync(safe(root,'.designflow/'+dir),{recursive:true});
-  writeJSON(path.join(base,'config.json'),{version:1,name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
+  writeJSON(path.join(base,'config.json'),{version:1,hashVersion:2,projectId:crypto.randomUUID(),approvalMode:'standard',name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
   writeJSON(path.join(base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
   const block='\n<!-- designflow:start -->\nRead .designflow/AGENT.md and .designflow/WORKFLOW.md before any UI changes. Follow its approval gates; never approve on behalf of a user.\n<!-- designflow:end -->\n';
   for(const file of ['AGENTS.md','CLAUDE.md']) {
@@ -87,6 +92,7 @@ export function required(ctx,stage) {
   if(!stages.includes(stage)) throw new Error('Unknown stage: '+stage);
   const prefix='.designflow/';
   const paths=dirs[stage].map(x=>prefix+x);
+  if(stage==='implementation'&&config.hashVersion===2){paths.splice(paths.indexOf(prefix+'qa'),1,...['qa/browser.json','qa/evidence.json','qa/report.json','qa/manual.md'].map(x=>prefix+x));}
   if(stage==='direction') {
     const count=config.directionCount;
     if(!Number.isInteger(count)||count< (config.mode==='quick-change'?1:3)||count>10) throw new Error('Invalid direction count (3–10; quick-change 1–10)');
@@ -134,60 +140,114 @@ export function sourceDigest(ctx) {
     const p=safe(ctx.root,rel);
     if(p===ctx.root || p===ctx.base || p.startsWith(ctx.base+path.sep) || ctx.base.startsWith(p+path.sep) || /(^|\/)(\.git|node_modules)(\/|$)/.test(rel)) throw new Error('Use explicit source paths, excluding workflow and dependencies: '+rel);
   }
-  return digest(ctx.root,ctx.config.sourcePaths);
+  return digest(ctx.root,ctx.config.sourcePaths,ctx.config.hashVersion??1);
+}
+function evidenceEntries(ctx) {
+  const rel='.designflow/qa/browser.json';
+  const report=readJSON(safe(ctx.root,rel));
+  if(report.pass!==true || report.sourceDigest!==sourceDigest(ctx) || !Array.isArray(report.findings) || report.findings.length || !Array.isArray(report.pages) || !report.pages.length)throw new Error('Browser report failed, missing or stale');
+  const groups=new Map(), screenshots=new Set(), entries=[];
+  const external=process.env.DESIGNFLOW_EVIDENCE_DIR;
+  if(external&&!path.isAbsolute(external))throw new Error('Evidence directory must be absolute');
+  const base=external?fs.realpathSync(external):safe(ctx.root,'.designflow/qa');
+  for(const p of report.pages) {
+    if(typeof p.url!=='string'||![390,768,1440].includes(p.viewport?.width)||!/^page-\d+-(390|768|1440)\.png$/.test(p.screenshot)||screenshots.has(p.screenshot))throw new Error('Invalid screenshot entry');
+    screenshots.add(p.screenshot);
+    const file=safe(base,p.screenshot),bytes=fs.readFileSync(file);
+    if(!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw new Error('Invalid screenshot format');
+    const checksum=sha256(bytes);
+    if(ctx.config.hashVersion===2&&p.sha256!==checksum)throw new Error('Screenshot missing or changed since browser capture: '+p.screenshot);
+    entries.push({name:p.screenshot,sha256:checksum,size:bytes.length});
+    if(!groups.has(p.url))groups.set(p.url,new Set());
+    groups.get(p.url).add(p.viewport.width);
+  }
+  if([...groups.values()].some(widths=>widths.size!==3)||report.pages.length!==groups.size*3)throw new Error('Missing required viewport captures');
+  return {version:1,sourceDigest:report.sourceDigest,browserReportDigest:digest(ctx.root,[rel],ctx.config.hashVersion??1),screenshots:entries.sort((a,b)=>a.name.localeCompare(b.name))};
+}
+export function writeEvidenceManifest(ctx){
+  if(ctx.config.hashVersion!==2)return null;
+  const manifest=evidenceEntries(ctx);
+  writeJSON(safe(ctx.root,'.designflow/qa/evidence.json'),manifest);
+  return manifest;
+}
+export function evidenceStatus(ctx) {
+  try{
+    const entries=evidenceEntries(ctx);
+    if(ctx.config.hashVersion===2){
+      const manifest=readJSON(safe(ctx.root,'.designflow/qa/evidence.json'));
+      if(JSON.stringify(manifest)!==JSON.stringify(entries))throw new Error('Evidence manifest missing or does not match current capture');
+      return {status:'verified',digest:digest(ctx.root,['.designflow/qa/evidence.json'],2),screenshots:entries.screenshots.length,storage:process.env.DESIGNFLOW_EVIDENCE_DIR?'external-directory':'project'};
+    }
+    if(process.env.DESIGNFLOW_EVIDENCE_DIR)throw new Error('Legacy hash requires project-local screenshots; run harden and recapture');
+    return {status:'verified',digest:digest(ctx.root,['.designflow/qa/browser.json',...entries.screenshots.map(p=>'.designflow/qa/'+p.name)]),screenshots:entries.screenshots.length,storage:'project'};
+  }catch(e){return {status:'unverified',reason:e.message};}
 }
 export function browserEvidence(ctx) {
-  try {
-    const rel='.designflow/qa/browser.json';
-    const report=readJSON(safe(ctx.root,rel));
-    if(report.pass!==true || report.sourceDigest!==sourceDigest(ctx) || !Array.isArray(report.findings) || report.findings.length || !Array.isArray(report.pages) || !report.pages.length) return null;
-    const groups=new Map(), screenshots=new Set();
-    for(const p of report.pages) {
-      if(typeof p.url!=='string'||![390,768,1440].includes(p.viewport?.width)||!/^page-\d+-(390|768|1440)\.png$/.test(p.screenshot)||screenshots.has(p.screenshot)) return null;
-      screenshots.add(p.screenshot);
-      const file=safe(ctx.root,'.designflow/qa/'+p.screenshot);
-      if(!fs.readFileSync(file).subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return null;
-      if(!groups.has(p.url))groups.set(p.url,new Set());
-      groups.get(p.url).add(p.viewport.width);
-    }
-    if([...groups.values()].some(widths=>widths.size!==3)||report.pages.length!==groups.size*3) return null;
-    return digest(ctx.root,[rel,...[...screenshots].map(p=>'.designflow/qa/'+p)]);
-  } catch { return null; }
+  const evidence=evidenceStatus(ctx);
+  return evidence.status==='verified'?evidence.digest:null;
 }
 export function stageHash(ctx,stage) {
   const index=stages.indexOf(stage);
   if(index<0) throw new Error('Unknown stage: '+stage);
   const inputs=stages.slice(0,index+1).flatMap(s=>required(ctx,s));
-  return digest(ctx.root,inputs);
+  return digest(ctx.root,inputs,ctx.config.hashVersion??1);
 }
 export function status(ctx) {
-  return stages.map((stage,i)=>{
+  const results=[];
+  let policy,policyError;
+  try{policy=trustPolicy(ctx);}catch(e){policyError=e.message;}
+  for(const stage of stages){
     const approval=ctx.state.approvals[stage];
-    if(!approval) return {stage,status:'pending'};
-    try {
-      return {stage,status:approval.hash===stageHash(ctx,stage) && stages.slice(0,i).every(s=>ctx.state.approvals[s]?.hash===stageHash(ctx,s))?'approved':'stale',hash:approval.hash,selected:approval.selected};
-    } catch(e) {return {stage,status:'stale',reason:e.message};}
-  });
+    if(policyError){results.push({stage,status:'unverified',reason:policyError});continue;}
+    if(!approval){results.push({stage,status:'pending'});continue;}
+    try{
+      const hash=stageHash(ctx,stage);
+      if(approval.hash!==hash||results.some(x=>x.status!=='approved'))throw new Error('Artifacts or prior approval changed');
+      if(policy){
+        const signed=verifySigned(ctx,stage,approval.signed,hash,policy);
+        if(signed.reviewer!==approval.reviewer||signed.selected!==(approval.selected??null))throw new Error('Approval record differs from signature');
+      }
+      results.push({stage,status:'approved',assurance:policy?'signed':'recorded-only',hash:approval.hash,selected:approval.selected});
+    }catch(e){results.push({stage,status:'stale',reason:e.message});}
+  }
+  return results;
 }
 export function assertPrior(ctx,stage) {
-  const i=stages.indexOf(stage);
-  if(i<0) throw new Error('Unknown stage: '+stage);
-  for(const entry of status(ctx).slice(0,i)) if(entry.status!=='approved') throw new Error('Prior gate '+entry.stage+' is '+entry.status);
+  if(!stages.includes(stage))throw new Error('Unknown stage: '+stage);
+  trustPolicy(ctx);
+  for(const entry of status(ctx).slice(0,stages.indexOf(stage))) if(entry.status!=='approved') throw new Error('Prior gate '+entry.stage+' is '+entry.status);
 }
-export function record(ctx,stage,{hash,reviewer,selected}) {
+function checkApproval(ctx,stage,{hash,reviewer,selected}) {
   assertPrior(ctx,stage);
   if(!reviewer?.trim()) throw new Error('Reviewer required');
   if(hash!==stageHash(ctx,stage)) throw new Error('Artifacts changed; review again');
+  if(stage==='implementation'&&['design-only','audit-only','extraction'].includes(ctx.config.mode))throw new Error('Project mode does not permit implementation approval');
   if(stage==='direction') {
     if(!selected || !/^[\w-]+$/.test(selected)) throw new Error('Select a direction folder name');
     nonempty(ctx.root,'.designflow/directions/'+selected+'/index.html');
   }
-  const approval={hash,reviewer,selected:stage==='direction'?selected:undefined,at:new Date().toISOString()};
+}
+function persist(ctx,stage,{hash,reviewer,selected},signed) {
+  const approval={hash,reviewer,selected:stage==='direction'?selected:undefined,at:new Date().toISOString(),...(signed?{signed}:{})};
   for(const s of stages.slice(stages.indexOf(stage))) delete ctx.state.approvals[s];
   ctx.state.approvals[stage]=approval;
   ctx.state.history.push({action:'approve',stage,...approval});
   writeJSON(path.join(ctx.base,'state.json'),ctx.state);
   return approval;
+}
+export function record(ctx,stage,input) {
+  if(trustPolicy(ctx))throw new Error('Enforced approval requires an independent detached signature');
+  checkApproval(ctx,stage,input);
+  return persist(ctx,stage,input);
+}
+export function approvalRequest(ctx,stage,input) {
+  checkApproval(ctx,stage,input);
+  return makeRequest(ctx,stage,input);
+}
+export function recordSigned(ctx,stage,signed) {
+  const r=verifySigned(ctx,stage,signed,stageHash(ctx,stage));
+  checkApproval(ctx,stage,r);
+  return persist(ctx,stage,r,signed);
 }
 export function reject(ctx,stage,reason) {
   if(!stages.includes(stage)||!reason?.trim()) throw new Error('Valid stage and reason required');
@@ -205,4 +265,12 @@ export function newCycle(ctx) {
   for(const n of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json',...(ctx.config.intelligenceVersion?['creative-brief.json']:[])]) fs.copyFileSync(path.join(templateRoot,n),safe(ctx.root,'.designflow/'+n));
   fs.rmSync(safe(ctx.root,'.designflow/studio-feedback.json'),{force:true});
   writeJSON(path.join(ctx.base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
+}
+
+export function harden(ctx,mode='standard') {
+  if(!['standard','enforced'].includes(mode))throw new Error('approval mode must be standard or enforced');
+  if(ctx.config.approvalMode==='enforced'&&mode!=='enforced')throw new Error('Cannot downgrade enforced approval using harden');
+  ctx.config.hashVersion=2;ctx.config.projectId??=crypto.randomUUID();ctx.config.approvalMode=mode;
+  writeJSON(path.join(ctx.base,'config.json'),ctx.config);
+  return {projectId:ctx.config.projectId,cycle:ctx.state.cycle,hashVersion:2,approvalMode:mode,notice:'Review and reapprove changed evidence. Set independent trust policy for enforced mode.'};
 }

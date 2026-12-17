@@ -1,3 +1,4 @@
+import {trustPolicy} from './trust.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,7 +62,7 @@ function qaInfo(ctx) {
 }
 export function studioSnapshot(ctx) {
   const tokens=optionalJSON(ctx,'.designflow/tokens.json')??{};
-  return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,cycle:ctx.state.cycle},
+  return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,approvalMode:ctx.config.approvalMode==='enforced'||process.env.DESIGNFLOW_TRUST_POLICY?'enforced':'standard',cycle:ctx.state.cycle},
     gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
     prototype:existsFile(ctx,'.designflow/prototype/index.html')?'/artifacts/prototype/index.html':null,
     tokens:{colors:Object.entries(tokens.colors??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)).slice(0,80),typography:tokens.typography??{},spacing:tokens.spacing??{},radii:tokens.radii??{}},
@@ -72,9 +73,10 @@ export function prepareApproval(ctx,stage,selected) {
   const state=summarizeStage(ctx,stage);
   if(!state.ready)throw new Error('Stage is not ready for human approval: '+(state.priorError??state.artifactError??state.validationError??'Resolve review blockers or project scope.'));
   if(stage==='direction'&&!directionsFor(ctx).some(d=>d.id===selected&&d.ready))throw new Error('Select an existing direction');
+  const enforced=Boolean(trustPolicy(ctx));
   return {stage,hash:state.hash,selected:stage==='direction'?selected:null,
-    command:'designflow approve '+stage+' --reviewer "YOUR NAME"'+(stage==='direction'?' --selected '+selected:'')+' --expected-hash '+state.hash,
-    notice:'An approval command is not an approval. Review the exact artifacts and confirm interactively in your project terminal.'};
+    command:'designflow '+(enforced?'approval-request':'approve')+' '+stage+' --reviewer "'+(enforced?'REVIEWER_ID':'YOUR NAME')+'"'+(stage==='direction'?' --selected '+selected:'')+' --expected-hash '+state.hash+(enforced?' > approval-request.json':''),
+    notice:enforced?'Take the request to the independent signer, then import the signed approval. See the Trust guide.':'An approval command is not an approval. Review the exact artifacts and confirm interactively in your project terminal. Standard mode records approval but does not verify reviewer identity.'};
 }
 export function addFeedback(ctx,input) {
   const {stage,target,kind,author,text,cycle}=input??{};

@@ -1,0 +1,90 @@
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {fixture} from './studio-fixture.js';
+import {context,stageHash,status,record,approvalRequest,recordSigned,harden,digest,writeJSON} from '../src/workflow.js';
+import {approvalBytes,sha256} from '../src/trust.js';
+const cli=new URL('../bin/designflow.js',import.meta.url);
+function setup(t) {
+  const f=fixture(t);f.populate();harden(f.c,'enforced');
+  const outside=fs.mkdtempSync(path.join(os.tmpdir(),'df-authority-'));
+  t.after(()=>fs.rmSync(outside,{recursive:true,force:true}));
+  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
+  const policyPath=path.join(outside,'policy.json');
+  const policy={version:1,projectId:f.c.config.projectId,cycle:f.c.state.cycle,maxAgeDays:1,reviewers:{owner:publicKey.export({format:'pem',type:'spki'})},revoked:[]};
+  writeJSON(policyPath,policy);
+  const old=process.env.DESIGNFLOW_TRUST_POLICY;
+  process.env.DESIGNFLOW_TRUST_POLICY=policyPath;
+  t.after(()=>{if(old===undefined)delete process.env.DESIGNFLOW_TRUST_POLICY;else process.env.DESIGNFLOW_TRUST_POLICY=old;});
+  const request=()=>approvalRequest(f.c,'direction',{hash:stageHash(f.c,'direction'),reviewer:'owner',selected:'a'});
+  const sign=r=>({request:r,signature:crypto.sign(null,approvalBytes(r),privateKey).toString('base64')});
+  return {...f,policy,policyPath,outside,request,sign};
+}
+test('forged state, unsigned record, altered selection and expired or revoked signed approvals fail',t=>{
+  const f=setup(t);
+  const hash=stageHash(f.c,'direction');
+  f.c.state.approvals.direction={hash,reviewer:'owner',selected:'a'};
+  assert.equal(status(f.c)[0].status,'stale');
+  assert.throws(()=>record(f.c,'direction',{hash,reviewer:'owner',selected:'a'}),/detached signature/);
+  const r=f.request(),signed=f.sign(r);
+  assert.throws(()=>recordSigned(f.c,'direction',{...signed,request:{...r,selected:'b'}}),/signature/);
+  assert.throws(()=>recordSigned(f.c,'direction',f.sign({...r,expiresAt:new Date(Date.now()-1000).toISOString()})),/expired/);
+  assert.throws(()=>recordSigned(f.c,'direction',f.sign({...r,cycle:crypto.randomUUID()})),/cycle/);
+  recordSigned(f.c,'direction',signed);
+  assert.equal(status(f.c)[0].assurance,'signed');
+  f.c.state.approvals.direction.selected='b';
+  assert.equal(status(f.c)[0].status,'stale');
+  f.c.state.approvals.direction.selected='a';
+  f.policy.revoked.push(sha256(approvalBytes(r)));writeJSON(f.policyPath,f.policy);
+  assert.equal(status(f.c)[0].status,'stale');
+});
+test('external policy cannot be bypassed by editing project approvalMode and must pin current cycle',t=>{
+  const f=setup(t);
+  f.c.config.approvalMode='standard';writeJSON(path.join(f.c.base,'config.json'),f.c.config);
+  assert.throws(()=>record(f.c,'direction',{hash:stageHash(f.c,'direction'),reviewer:'owner',selected:'a'}),/signature/);
+  f.policy.cycle=crypto.randomUUID();writeJSON(f.policyPath,f.policy);
+  assert.equal(status(f.c)[0].status,'unverified');
+});
+test('CLI detached request, independent test signature, signed import and explicit gate assurance',t=>{
+  const f=setup(t);
+  const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(cli),...args],{cwd:f.root,encoding:'utf8'});
+  const request=run('approval-request','direction','--reviewer','owner','--selected','a');
+  assert.equal(request.status,0,request.stderr);
+  const r=JSON.parse(request.stdout);
+  assert.equal(request.stdout,approvalBytes(r).toString());
+  const requestFile=path.join(f.outside,'request.json'),sigFile=path.join(f.outside,'sig.bin');
+  fs.writeFileSync(requestFile,request.stdout);
+  fs.writeFileSync(sigFile,Buffer.from(f.sign(r).signature,'base64'));
+  assert.equal(run('gate','direction').status,1);
+  const imported=run('approve-signed','direction','--request',requestFile,'--signature',sigFile);
+  assert.equal(imported.status,0,imported.stderr);
+  const gate=run('gate','direction');assert.equal(gate.status,0,gate.stderr);
+  assert.equal(JSON.parse(gate.stdout).assurance,'signed');
+  f.put('.designflow/directions/a/index.html','<h1>Changed after signing</h1>');
+  assert.equal(run('gate','direction').status,1);
+});
+test('v2 normalizes CRLF only for valid UTF-8 recognized text, not binary or legacy bytes',t=>{
+  const f=fixture(t);f.put('example.css','body {}\n');fs.writeFileSync(path.join(f.root,'photo.png'),Buffer.from([0,13,10]));
+  const v1=digest(f.root,['example.css'],1),v2=digest(f.root,['example.css'],2),bin=digest(f.root,['photo.png'],2);
+  f.put('example.css','body {}\r\n');fs.writeFileSync(path.join(f.root,'photo.png'),Buffer.from([0,10]));
+  assert.notEqual(digest(f.root,['example.css'],1),v1);
+  assert.equal(digest(f.root,['example.css'],2),v2);
+  assert.notEqual(digest(f.root,['photo.png'],2),bin);
+});
+test('trusted gate with require-signed rejects otherwise valid recorded-only approvals',t=>{
+  const f=fixture(t);f.populate();
+  record(f.c,'direction',{hash:stageHash(f.c,'direction'),reviewer:'local reviewer',selected:'a'});
+  assert.equal(status(f.c)[0].assurance,'recorded-only');
+  const r=spawnSync(process.execPath,[fileURLToPath(cli),'gate','direction','--require-signed'],{cwd:f.root,encoding:'utf8'});
+  assert.equal(r.status,1);assert.match(r.stderr,/independently verified/);
+});
+test('missing independent policy fails closed in enforced mode',t=>{
+  const f=fixture(t);f.populate();harden(f.c,'enforced');
+  assert.equal(status(f.c)[0].status,'unverified');
+  assert.throws(()=>record(f.c,'direction',{hash:stageHash(f.c,'direction'),reviewer:'owner',selected:'a'}),/DESIGNFLOW_TRUST_POLICY/);
+});

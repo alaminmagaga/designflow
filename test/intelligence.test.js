@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -69,7 +70,7 @@ test('new cycle resets creative brief without changing selected profile',t=>{
   assert.equal(activeProfile(context(f.root)).id,'education');assert.equal(creativeAssessment(context(f.root)).pass,false);
 });
 test('CLI lists profiles without initialized project and supports upgrade',t=>{
-  const f=fixture(t);const cli=new URL('../bin/designflow.js',import.meta.url).pathname;
+  const f=fixture(t);const cli=fileURLToPath(new URL('../bin/designflow.js',import.meta.url));
   const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:f.root,encoding:'utf8'});
   assert.equal(JSON.parse(run('profiles').stdout).length,11);
   assert.equal(run('upgrade','--profile','enterprise-saas').status,0);

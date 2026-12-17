@@ -1,6 +1,6 @@
 {
   "name": "@alaminmagaga/designflow",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Agent-agnostic design engineering with human approval and anti-slop quality gates",
   "type": "module",
   "bin": {
@@ -8,10 +8,10 @@
     "designflow-mcp": "bin/mcp.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/workflow.test.js test/intelligence.test.js test/agents.test.js test/studio.test.js",
+    "test": "node --test test/workflow.test.js test/intelligence.test.js test/agents.test.js test/studio.test.js test/trust.test.js",
     "check": "node --check bin/designflow.js && node --check bin/mcp.js && npm test",
     "test:browser": "node --test integration/browser.test.js",
     "test:mcp-external": "node integration/external-mcp-smoke.js",
@@ -26,7 +26,10 @@
     "intelligence",
     "skills-pack",
     "providers",
-    "studio"
+    "studio",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
   ],
   "repository": {
     "type": "git",
@@ -35,5 +38,6 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "playwright": "^1.66.0"
-  }
+  },
+  "license": "MIT"
 }

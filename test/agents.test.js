@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,7 +86,7 @@ test('provider doctor never exposes values or claims a connection',t=>{
 });
 test('CLI provider commands and skill setup run without editing host MCP settings',t=>{
   const {root}=fixture(t);
-  const cli=new URL('../bin/designflow.js',import.meta.url).pathname;
+  const cli=fileURLToPath(new URL('../bin/designflow.js',import.meta.url));
   const run=(...args)=>spawnSync(process.execPath,[cli,...args],{cwd:root,encoding:'utf8'});
   assert.equal(JSON.parse(run('providers').stdout).length,20);
   assert.equal(JSON.parse(run('skills').stdout).length,12);
@@ -97,7 +98,7 @@ test('CLI provider commands and skill setup run without editing host MCP setting
 });
 test('native MCP project root selection and new read-only tools work via stdio',t=>{
   const {root}=fixture(t);
-  const mcp=new URL('../bin/mcp.js',import.meta.url).pathname;
+  const mcp=fileURLToPath(new URL('../bin/mcp.js',import.meta.url));
   const reqs=[
     {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}},
     {jsonrpc:'2.0',id:2,method:'tools/list'},
@@ -108,7 +109,7 @@ test('native MCP project root selection and new read-only tools work via stdio',
   const r=spawnSync(process.execPath,[mcp,'--project',root],{cwd:os.tmpdir(),encoding:'utf8',input:reqs.map(JSON.stringify).join('\n')+'\n'});
   assert.equal(r.status,0,r.stderr);
   const lines=r.stdout.trim().split('\n').map(JSON.parse);
-  assert.equal(lines[0].result.serverInfo.version,'1.3.0');
+  assert.equal(lines[0].result.serverInfo.version,'1.3.1');
   assert.equal(lines[1].result.tools.length,12);
   assert.ok(lines[1].result.tools.every(t=>!/(approve|install|write|connect)/.test(t.name)));
   assert.equal(JSON.parse(lines[2].result.content[0].text).profile,'civic-tech');

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
+import {sha256} from './trust.js';
 import {createRequire} from 'node:module';
-import { safe,sourceDigest,writeJSON } from './workflow.js';
+import { safe,sourceDigest,writeJSON,writeEvidenceManifest } from './workflow.js';
 export async function browserAudit(ctx,urls) {
   if(new Set(urls).size!==urls.length) throw new Error('Provide unique page URLs');
   if(!urls.length) throw new Error('Provide one or more local page URLs');
@@ -8,6 +9,7 @@ export async function browserAudit(ctx,urls) {
     const url=new URL(u);
     if(!['http:','https:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password) throw new Error('Only local HTTP(S) URLs are allowed');
   }
+  if(process.env.DESIGNFLOW_EVIDENCE_DIR)throw new Error("Capture locally before moving evidence; unset DESIGNFLOW_EVIDENCE_DIR");
   const source=sourceDigest(ctx);
   // Discard stale results before launching; a failed rerun must not preserve a pass.
   writeJSON(safe(ctx.root,'.designflow/qa/browser.json'),{pass:false,sourceDigest:source,pages:[],findings:[{message:'Browser audit started; no completed result'}]});
@@ -34,12 +36,13 @@ export async function browserAudit(ctx,urls) {
         await page.screenshot({path:safe(ctx.root,'.designflow/qa/'+screenshot),fullPage:true,animations:'disabled'});
         const violations=axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}));
         if(errors.length||overflow||violations.length) findings.push({url,viewport,errors,overflow,violations});
-        pages.push({url,viewport,screenshot});
+        pages.push({url,viewport,screenshot,sha256:sha256(fs.readFileSync(safe(ctx.root,'.designflow/qa/'+screenshot)))});
       } catch(e) {findings.push({url,viewport,error:e.message});}
       finally {await browserContext.close();}
     }
   } finally {await browser.close();}
   const report={pass:findings.length===0&&source===sourceDigest(ctx),sourceDigest:source,pages,findings};
   writeJSON(safe(ctx.root,'.designflow/qa/browser.json'),report);
+  if(report.pass)writeEvidenceManifest(ctx);
   return report;
 }

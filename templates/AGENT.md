@@ -14,3 +14,6 @@ Read DESIGN-INTELLIGENCE.md and intelligence.json. Choose the closest product pr
 <!-- designflow:skills-v1 -->
 ## Bundled workflow skills
 Use designflow skills or the project .designflow/skills directory to discover the relevant original DesignFlow skill. Run designflow plan direction, specification or implementation for the current stage. Local tools are preferred; third-party provider setup is explicit and user-authorized. Never install or execute external MCP packages from returned suggestions without review. Record tool/source usage and provenance in the corresponding approved artifacts.
+
+## Approval assurance
+In standard mode, the gate verifies a recorded approval and artifact integrity, not reviewer identity. In enforced mode only an independent signer may authorize an approval request; never access its private key, sign on behalf of the reviewer, edit state, weaken trust policy or bypass a required signed gate. The agent may prepare a request and report verification results. Missing evidence must be resolved, not waived by editing approval files.

@@ -14,7 +14,7 @@ const alert=(container,text,type='')=>container.append(make('p',text,'alert '+ty
 const current=()=>data.stages.find(s=>s.stage===stage);
 function notice(message,type=''){$('notice').replaceChildren();if(message)alert($('notice'),message,type);}
 function clearCommand(){$('command-box').hidden=true;$('command').value='';}
-function labelStatus(gate,s) {return gate.status==='approved'?'Approved':gate.status==='stale'?'Stale':s.ready?'Ready for review':'Pending';}
+function labelStatus(gate,s) {return gate.status==='approved'?(gate.assurance==='signed'?'Signed approval':'Recorded approval'):gate.status==='stale'?'Stale':gate.status==='unverified'?'Unverified':s.ready?'Ready for review':'Pending';}
 function target(){return stage==='direction'?selected:stage;}
 function renderNav(){
   $('stage-nav').replaceChildren();
@@ -124,7 +124,7 @@ function renderInspector(){
   $('contrast-details').hidden=!s.contrast;$('contrast').replaceChildren();
   for(const r of s.contrast?.results??[])$('contrast').append(make('p',r.foreground+' / '+r.background+': '+r.ratio+' : 1 (min '+r.minimum+')','finding'));
   for(const issue of s.contrast?.issues??[])alert($('contrast'),issue,'blocked');
-  $('prepare').disabled=!s.ready||!target();$('approval-help').textContent=s.ready?'Prepare a hash-bound command. The terminal is the approval authority.':'Resolve required evidence and prior gates first.';
+  $('prepare').disabled=!s.ready||!target();$('approval-help').textContent=s.ready?(data.project.approvalMode==='enforced'?'Prepare a detached request for independent signing.':'Prepare a hash-bound record. Standard mode does not verify reviewer identity.'):'Resolve required evidence and prior gates first.';
   $('feedback-form').querySelector('button').disabled=!target();
   renderFeedback();
 }

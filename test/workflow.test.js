@@ -1,8 +1,11 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {sha256} from '../src/trust.js';
+import {writeEvidenceManifest} from '../src/workflow.js';
 import {spawnSync} from 'node:child_process';
 import {init,context,stageHash,record,status,assertPrior,reject,newCycle,writeJSON,digest,safe,sourceDigest} from '../src/workflow.js';
 import {scan,review,categories,audit,contrastRatio,tokenContrast} from '../src/quality.js';
@@ -41,7 +44,9 @@ function fill(f,stage) {
     f.put('.designflow/qa/manual.md','Keyboard and layout checks recorded.');
     const pages=[390,768,1440].map(width=>({url:'http://localhost:3000/',viewport:{width},screenshot:'page-0-'+width+'.png'}));
     for(const page of pages) f.put('.designflow/qa/'+page.screenshot,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWZcAAAAASUVORK5CYII=','base64'));
+    for(const p of pages)p.sha256=sha256(fs.readFileSync(path.join(f.c.base,'qa',p.screenshot)));
     f.put('.designflow/qa/browser.json',JSON.stringify({pass:true,sourceDigest:sourceDigest(f.c),pages,findings:[]}));
+    writeEvidenceManifest(f.c);
     audit(f.c);
   }
 }
@@ -89,7 +94,7 @@ test('audit requires fresh browser evidence',t=>{
 test('safe paths and hashes',t=>{
   const f=fixture(t);
   assert.throws(()=>safe(f.root,'../escape'),/escapes/);
-  fs.symlinkSync(os.tmpdir(),path.join(f.root,'link'));
+  fs.symlinkSync(os.tmpdir(),path.join(f.root,'link'),'junction');
   assert.throws(()=>safe(f.root,'link/file'),/Symlinks/);
   assert.notEqual(digest(f.root,['src']),digest(f.root,['AGENTS.md']));
 });
@@ -105,9 +110,9 @@ test('preview renders choices and refuses private files',async t=>{
 test('CLI refuses non-interactive approval and MCP exposes no write tools',t=>{
   const f=fixture(t);
   const cli=new URL('../bin/designflow.js',import.meta.url);
-  const r=spawnSync(process.execPath,[cli.pathname,'approve','direction','--reviewer','test'],{cwd:f.root,encoding:'utf8'});
+  const r=spawnSync(process.execPath,[fileURLToPath(cli),'approve','direction','--reviewer','test'],{cwd:f.root,encoding:'utf8'});
   assert.equal(r.status,1);assert.match(r.stderr,/interactive terminal/);
-  const m=spawnSync(process.execPath,[new URL('../bin/mcp.js',import.meta.url).pathname],{cwd:f.root,encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
+  const m=spawnSync(process.execPath,[fileURLToPath(new URL('../bin/mcp.js',import.meta.url))],{cwd:f.root,encoding:'utf8',input:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})+'\n'});
   assert.equal(m.status,0);assert.equal(JSON.parse(m.stdout).result.tools.length,12);assert.doesNotMatch(m.stdout,/"name":"[^"]*approve/);
 });
 
@@ -133,6 +138,21 @@ test('empty source files do not reject a legitimate implementation',t=>{
 });
 test('dangling symlinks cannot be written through',t=>{
   const f=fixture(t);
-  fs.symlinkSync(path.join(f.root,'nonexistent'),path.join(f.root,'dangling'));
+  fs.symlinkSync(path.join(f.root,'nonexistent'),path.join(f.root,'dangling'),'junction');
   assert.throws(()=>safe(f.root,'dangling'),/Symlinks/);
+});
+test('manifest verifies externally retained screenshot bytes without hashing unrelated QA files',t=>{
+  const f=fixture(t);fill(f,'direction');approve(f,'direction');fill(f,'specification');approve(f,'specification');fill(f,'implementation');approve(f,'implementation');
+  const original=stageHash(f.c,'implementation');
+  const evidence=fs.mkdtempSync(path.join(os.tmpdir(),'df-evidence-'));t.after(()=>fs.rmSync(evidence,{recursive:true,force:true}));
+  f.put('.designflow/qa/unrelated.txt','not part of verified evidence');
+  assert.equal(stageHash(f.c,'implementation'),original);
+  for(const width of [390,768,1440])fs.renameSync(path.join(f.c.base,'qa','page-0-'+width+'.png'),path.join(evidence,'page-0-'+width+'.png'));
+  assert.equal(status(f.c)[2].status,'stale');
+  const old=process.env.DESIGNFLOW_EVIDENCE_DIR;process.env.DESIGNFLOW_EVIDENCE_DIR=evidence;
+  t.after(()=>{if(old===undefined)delete process.env.DESIGNFLOW_EVIDENCE_DIR;else process.env.DESIGNFLOW_EVIDENCE_DIR=old;});
+  assert.equal(stageHash(f.c,'implementation'),original);
+  assert.equal(status(f.c)[2].status,'approved');
+  fs.appendFileSync(path.join(evidence,'page-0-390.png'),'tampered');
+  assert.equal(status(f.c)[2].status,'stale');
 });
