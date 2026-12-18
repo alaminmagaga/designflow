@@ -45,3 +45,14 @@ Tests exercise stack detection, read-only compatibility ranking, direction bindi
 ## v1.9 visual asset verification
 
 Core tests cover read-only planning, imagery-free strategies, reviewed local artifacts, checksums, remote/unregistered image rejection, alt and provenance evidence, static SVG restrictions, path safety, rebase and archival. The live Chromium fixture verifies actual response hashes, scoped source bytes, Studio asset display and rejection of substituted image bytes even when axe passes. An optional Sharp smoke test using a temporary installation converted a synthetic 640×480 PNG to a 320×240 WebP without changing the input. These are technical and fixture tests, not evidence that any external image was licensed or generated.
+
+## v2.0 orchestrator verification
+
+Local regression: 75 core tests passed, including read-only CLI/MCP handoff,
+draft initialization without enabling optional gates, stale gate recovery,
+design-only completion and fail-closed trust policy. The live Chromium suites
+(browser, Studio and critic) each passed. The browser fixture exercises
+orchestrated browser-audit and audit through the human-approval stop; the critic
+fixture verifies explicit capture and no repeat of current capture. These
+fixtures use synthetic test approvals, not real human sign-off. npm pack
+--dry-run passed. Hosted CI is a separate verification step.

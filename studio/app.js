@@ -237,6 +237,14 @@ function renderFeedback(){
   }
 }
 function render(){
+  const pipeline=data.pipeline;
+  if(pipeline){
+    const panel=$('pipeline-next');
+    panel.replaceChildren();
+    const heading=document.createElement('strong');heading.textContent='Next action · '+pipeline.progress.approved+'/'+pipeline.progress.total+' gates';panel.append(heading);
+    const body=document.createElement('p');body.textContent=pipeline.next.title;panel.append(body);
+    const command=document.createElement('p');command.textContent='Run designflow pipeline next for the handoff.';panel.append(command);
+  }
   $('project-name').textContent=data.project.name||'Project';$('project-context').textContent=data.project.profile+' · '+data.project.mode;
   const ids=data.directions.filter(d=>d.ready).map(d=>d.id);
   if(!ids.includes(selected)){const approved=data.gates.find(g=>g.stage==='direction')?.selected;selected=ids.includes(approved)?approved:ids[0]??null;}

@@ -3,6 +3,7 @@ import readline from 'node:readline';
 import {parseArgs} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs';
+import {pipelineStatus,pipelineHandoff} from '../src/orchestrator.js';
 import {context,status,safe} from '../src/workflow.js';
 import {assetCatalog,assetPlan,assetAssessment} from '../src/assets.js';
 import {componentCatalog,componentPlan,componentAssessment} from '../src/components.js';
@@ -16,6 +17,8 @@ import {providerList,getProvider,planProviders} from '../src/providers.js';
 const {values:options}=parseArgs({args:process.argv.slice(2),options:{project:{type:'string'}}});
 const project=path.resolve(options.project??process.cwd());
 const tools=[
+  {name:'designflow_pipeline_status',description:'Recompute current design workflow and next action; read-only',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_pipeline_next',description:'Read agent handoff; never approves or executes commands',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_skills',description:'List bundled workflow skills',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}},
   {name:'designflow_skill',description:'Read one bundled workflow skill',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}},
   {name:'designflow_providers',description:'Browse optional provider catalog; no provider is connected by this tool',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}},
@@ -61,6 +64,8 @@ function call(name,args) {
     case 'designflow_reference_plan':return referencePlan(c,args.query??'',args.limit??8);
     case 'designflow_reference_check':return referenceAssessment(c);
     case 'designflow_plan':return planProviders(c,args.stage);
+    case 'designflow_pipeline_status':return pipelineStatus(c);
+    case 'designflow_pipeline_next':return pipelineHandoff(c);
     case 'designflow_status':return status(c);
     case 'designflow_intelligence':return activeProfile(c);
     case 'designflow_profiles':return listProfiles();

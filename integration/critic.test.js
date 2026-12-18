@@ -7,7 +7,8 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {fixture} from '../test/studio-fixture.js';
 import {enableCritic,captureCritic,criticAssessment,loadCritic,criticPrompt,ollamaCritic,criticHistory} from '../src/critic.js';
-import {stageHash,record,context} from '../src/workflow.js';
+import {pipelineRun} from '../src/orchestrator.js';
+import {stageHash,record,context,writeJSON} from '../src/workflow.js';
 import {studio} from '../src/studio.js';
 const repo=fileURLToPath(new URL('../',import.meta.url));
 const read=(f,p)=>JSON.parse(fs.readFileSync(path.join(f.root,p)));
@@ -20,6 +21,7 @@ const finish=(f,stage)=>{
 };
 test('live critic detects overflow, blocks external requests, recaptures, renders Studio, and compares specification', {timeout:120000},async t=>{
   const f=fixture(t);f.populate();fs.symlinkSync(path.join(repo,'node_modules'),path.join(f.root,'node_modules'),'junction');f.put('package.json',{private:true});
+  f.c.config.sourcePaths=['src'];writeJSON(path.join(f.c.base,'config.json'),f.c.config);
   enableCritic(f.c);
   let calls=0;
   const outside=http.createServer((req,res)=>{calls++;res.end('private local service');});
@@ -29,7 +31,7 @@ test('live critic detects overflow, blocks external requests, recaptures, render
   const first=await captureCritic(f.c,'direction');assert.equal(first.pages,9);assert.ok(first.findings.some(x=>x.rule==='horizontal-overflow'));assert.equal(calls,0);
   finish(f,'direction');assert.equal(criticAssessment(f.c,'direction').pass,false);
   f.put('.designflow/directions/a/index.html',original);
-  const second=await captureCritic(f.c,'direction');assert.notEqual(second.captureId,first.captureId);assert.equal(criticHistory(f.c,'direction').runs.length,2);finish(f,'direction');
+  const orchestrated=await pipelineRun(f.c,{capture:true});assert.deepEqual(orchestrated.actions,[{id:'critic-capture',stage:'direction',status:'completed'}]);assert.equal(orchestrated.next.id,'critic-review');assert.deepEqual((await pipelineRun(f.c,{capture:true})).actions,[]);const second=loadCritic(f.c,'direction');assert.notEqual(second.captureId,first.captureId);assert.equal(criticHistory(f.c,'direction').runs.length,2);finish(f,'direction');
   assert.equal(criticAssessment(f.c,'direction').pass,true,criticAssessment(f.c,'direction').issues.join('; '));
   const server=studio(f.root,0);await new Promise(r=>server.once('listening',r));t.after(()=>new Promise(r=>server.close(r)));
   const base='http://127.0.0.1:'+server.address().port;

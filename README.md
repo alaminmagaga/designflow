@@ -2,6 +2,24 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v2.0 Automated Design Orchestrator
+
+Use one resumable workflow from research to human-approved design and QA:
+
+```sh
+designflow pipeline next
+designflow pipeline run --prepare
+designflow pipeline run --capture
+# after specification approval and local implementation:
+designflow pipeline run --url http://localhost:3000/
+```
+
+The CLI, Studio and read-only MCP tools surface the next concrete action,
+blockers, relevant artifacts and gate progress. Draft generation and browser
+capture are explicitly enabled; approval never happens automatically. Resume
+from actual project artifacts rather than a separate checklist. See the
+[orchestrator guide](docs/orchestrator.md).
+
 ## v1.9 Visual Asset Intelligence
 
 Plan meaningful original visuals, record provenance and verify local asset bytes:

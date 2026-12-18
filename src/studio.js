@@ -1,3 +1,4 @@
+import {pipelineStatus} from './orchestrator.js';
 import {trustPolicy,sha256} from './trust.js';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -77,7 +78,7 @@ function visualInfo(ctx) {
 export function studioSnapshot(ctx) {
   const tokens=optionalJSON(ctx,'.designflow/tokens.json')??{};
   return {project:{name:limited(ctx.config.name,160),profile:ctx.config.profile??'legacy',mode:ctx.config.mode,approvalMode:ctx.config.approvalMode==='enforced'||process.env.DESIGNFLOW_TRUST_POLICY?'enforced':'standard',cycle:ctx.state.cycle},
-    art:artAssessment(ctx),references:referenceAssessment(ctx),gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
+    pipeline:pipelineStatus(ctx),art:artAssessment(ctx),references:referenceAssessment(ctx),gates:status(ctx),stages:stages.map(s=>summarizeStage(ctx,s)),directions:directionsFor(ctx),
     prototype:existsFile(ctx,'.designflow/prototype/index.html')?'/artifacts/prototype/index.html':null,
     tokens:{colors:Object.entries(tokens.colors??{}).filter(([k,v])=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)).slice(0,80),typography:tokens.typography??{},spacing:tokens.spacing??{},radii:tokens.radii??{}},
     qa:qaInfo(ctx),visual:visualInfo(ctx),feedback:feedback(ctx),history:(ctx.state.history??[]).slice(-30)};

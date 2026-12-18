@@ -5,6 +5,7 @@ import {createInterface} from 'node:readline/promises';
 import {init,context,status,stageHash,record,reject,assertPrior,newCycle,harden,approvalRequest,recordSigned,evidenceStatus} from '../src/workflow.js';
 import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
+import {pipelineStatus,pipelineHandoff,pipelineRun} from '../src/orchestrator.js';
 import {preview} from '../src/preview.js';
 import {approvalBytes,trustPolicy} from '../src/trust.js';
 import {assetCatalog,assetPlan,enableAssets,initAssets,rebaseAssets,assetAssessment,inspectAsset,optimizeAsset} from '../src/assets.js';
@@ -65,6 +66,7 @@ const help=`DesignFlow — design first, implement only after approval
   designflow critic-ollama <direction|specification> --model MODEL
   designflow scan [direction|specification|implementation]
   designflow status
+  designflow pipeline [status|next|run] [--prepare] [--capture] [--url LOCAL_URL] [--stack STACK] [--style STYLE]
   designflow harden [--approval-mode standard|enforced]
   designflow approval-request <stage> --reviewer ID [--selected FOLDER]
   designflow approve-signed <stage> --request FILE --signature FILE
@@ -90,7 +92,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'},'critic-mode':{type:'string'},'component-mode':{type:'string'},'asset-mode':{type:'string'},subject:{type:'string'},out:{type:'string'},width:{type:'string'},quality:{type:'string'},stack:{type:'string'},style:{type:'string'},'manifest-path':{type:'string'},needs:{type:'string'},file:{type:'string'},model:{type:'string'}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'},'critic-mode':{type:'string'},'component-mode':{type:'string'},'asset-mode':{type:'string'},subject:{type:'string'},out:{type:'string'},width:{type:'string'},quality:{type:'string'},stack:{type:'string'},style:{type:'string'},'manifest-path':{type:'string'},needs:{type:'string'},file:{type:'string'},model:{type:'string'},prepare:{type:'boolean'},capture:{type:'boolean'},url:{type:'string',multiple:true}}});
   const stage=positionals[0];
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
@@ -124,6 +126,12 @@ async function main() {
     case 'visual-analyze': print(visualAnalyze(c));break;
     case 'visual-baseline': print(createBaseline(c,Number(values['max-diff']??0.5)));break;
     case 'visual-check': requirePass(visualCheck(c,values.baseline,{requirePinned:values['require-visual']??false}));break;
+    case 'pipeline': {
+      const action=stage??'status';
+      if(positionals.length>1||!['status','next','run'].includes(action))throw new Error('Use pipeline status|next|run');
+      if(action==='run'){const result=await pipelineRun(c,{prepare:values.prepare,capture:values.capture,urls:values.url,stack:values.stack,style:values.style,brandColor:values['brand-color']});print(result);if(result.actions.some(a=>a.status==='failed')||result.next.kind==='blocked')process.exitCode=1;}
+      else print(action==='next'?pipelineHandoff(c):pipelineStatus(c));break;
+    }
     case 'status': print({project:c.config.name,mode:c.config.mode,profile:c.config.profile??'legacy',cycle:c.state.cycle,gates:status(c)});break;
     case 'plan': print(planProviders(c,stage));break;
     case 'install-skills': print(installSkills(c.root,values.host??'portable'));break;
