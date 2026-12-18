@@ -1,0 +1,9 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "designflow",
+  "homepage": "https://github.com/alaminmagaga/designflow",
+  "items": [
+    {"name":"editorial-intro","type":"registry:component","title":"Editorial introduction","description":"Original responsive heading, image and task action composition; adapt tokens to the product.","files":[{"path":"editorial-intro.tsx","type":"registry:component"}]},
+    {"name":"labeled-counts","type":"registry:component","title":"Labeled counts","description":"Original numeric overview with readable labels and accessible native meters.","files":[{"path":"labeled-counts.tsx","type":"registry:component"}]}
+  ]
+}
