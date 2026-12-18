@@ -6,10 +6,11 @@ import path from 'node:path';
 import http from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {init,context,record,stageHash,status,writeJSON,sourceDigest} from '../src/workflow.js';
+import {init,context,record,stageHash,status,writeJSON,sourceDigest,browserEvidence} from '../src/workflow.js';
 import {audit,categories,validateStage} from '../src/quality.js';
 import {studio} from '../src/studio.js';
 import {createBaseline,visualCheck,visualAnalyze} from '../src/visual.js';
+import {enableComponents,initComponents,componentAssessment} from '../src/components.js';
 import {browserAudit} from '../src/browser.js';
 import {activeProfile} from '../src/intelligence.js';
 import {chromium} from 'playwright';
@@ -21,7 +22,7 @@ const fixturePage=(style='directory')=>{
     editorial:'body{background:#fff;color:#202020;font-family:Georgia}main{max-width:640px;margin:auto;padding:24px;border-top:8px solid #774822}li{padding:16px 0}',
     compact:'body{background:#eaf0f3;color:#142c3b;font-family:system-ui}main{max-width:720px;margin:auto;padding:16px}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}li{padding:12px;border:1px solid #667d89}'
   };
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Community service directory</title><style>*{box-sizing:border-box}body{margin:0} ${styles[style]} input,button{font:inherit;padding:12px;max-width:100%}button{background:#19362d;color:#fff;border:0} input{border:1px solid #667d89} label{display:block;margin-bottom:8px}form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}h1{line-height:1.2}a{color:inherit} :focus-visible{outline:3px solid #9a4a0b;outline-offset:3px}</style></head><body><main><h1>Find community services</h1><p>Search this fictional public-service directory by service name.</p><form><div><label for="search">Service name</label><input id="search" name="search" type="search"></div><button type="submit">Search</button></form><p id="count" role="status">3 services</p><ul><li>Public library</li><li>Community learning centre</li><li>Citizen support desk</li></ul></main><script>document.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const q=document.querySelector('#search').value.toLowerCase();let n=0;for(const li of document.querySelectorAll('li')){li.hidden=!li.textContent.toLowerCase().includes(q);if(!li.hidden)n++;}document.querySelector('#count').textContent=n+(n===1?' service':' services');});</script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Community service directory</title><style>*{box-sizing:border-box}body{margin:0} ${styles[style]} input,button{font:inherit;padding:12px;max-width:100%}button{background:#19362d;color:#fff;border:0} input{border:1px solid #667d89} label{display:block;margin-bottom:8px}form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}h1{line-height:1.2}a{color:inherit} :focus-visible{outline:3px solid #9a4a0b;outline-offset:3px}</style></head><body><main><h1>Find community services</h1><p>Search this fictional public-service directory by service name.</p><form><div><label for="search">Service name</label><input id="search" name="search" type="search"></div><button type="submit" data-designflow-component="search-action">Search</button></form><p id="count" role="status">3 services</p><ul><li>Public library</li><li>Community learning centre</li><li>Citizen support desk</li></ul></main><script>document.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const q=document.querySelector('#search').value.toLowerCase();let n=0;for(const li of document.querySelectorAll('li')){li.hidden=!li.textContent.toLowerCase().includes(q);if(!li.hidden)n++;}document.querySelector('#count').textContent=n+(n===1?' service':' services');});</script></body></html>`;
 };
 test('CLI workflow and live Chromium/axe quality gates on a representative civic directory', {timeout:120000}, async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'designflow-integration-'));
@@ -49,10 +50,16 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
     put('.designflow/directions/'+slug+'/rationale.md','Fixture direction: '+slug+'; test distinct visual treatment.');
     put('.designflow/directions/'+slug+'/direction.json',JSON.stringify({...Object.fromEntries(['layout','palette','typography','density','visualAnchor'].map((k,i)=>[k,concepts[slug][i]])),tradeoffs:'Synthetic fixture tradeoff for '+slug}));
   }
+  enableComponents(c);
   score('direction');assert.equal(run('validate','direction').status,0);fixtureApprove('direction');
   for(const n of ['DESIGN','flows','components','implementation-plan'])put('.designflow/'+n+'.md','Selected directory concept; search by name with keyboard-operable form and result count.');
   put('.designflow/prototype/index.html',fixturePage());
   put('.designflow/tokens.json',JSON.stringify({colors:{text:'#19362d',surface:'#f4f3ed'},contrastPairs:[{foreground:'text',background:'surface'}],typography:{body:'system-ui'},spacing:{m:12},radii:{none:0}}));
+  const {board}=initComponents(c,{stack:'html',style:'custom',needs:['button']});
+  board.stackNotes=evidence;board.libraries[0].reason=evidence;board.libraries[0].licenseEvidence=evidence;
+  Object.assign(board.components[0],{id:'search-action',status:'reviewed',use:evidence,semantics:evidence,keyboard:evidence,responsive:evidence,visualAdaptation:evidence,implementation:evidence,tokenRefs:['colors.text','spacing.m']});
+  for(const state of Object.keys(board.components[0].states))board.components[0].states[state]=evidence;
+  put('.designflow/component-contract.json',JSON.stringify(board));
   score('specification');assert.equal(run('validate','specification').status,0);fixtureApprove('specification');
   assert.equal(run('gate','specification').status,0);
   put('src/index.html',fixturePage());
@@ -61,6 +68,8 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   const url='http://127.0.0.1:'+server.address().port+'/';
   const good=await browserAudit(c,[url]);
   assert.equal(good.pass,true,JSON.stringify(good.findings));assert.equal(good.pages.length,3);
+  assert.equal(componentAssessment(c,'implementation').pass,true);
+  assert.ok(good.pages.every(p=>p.rendered.components.some(m=>m.name==='search-action'&&m.variant==='default')));
   const browser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
   try {
     const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -97,12 +106,26 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   const studioServer=studio(root,0);await new Promise(resolve=>studioServer.once('listening',resolve));
   try{
     const studioURL='http://127.0.0.1:'+studioServer.address().port;
-    const snap=await (await fetch(studioURL+'/api/snapshot')).json();assert.equal(snap.visual.current,true);
+    const snap=await (await fetch(studioURL+'/api/snapshot')).json();assert.equal(snap.visual.current,true);assert.equal(snap.stages.find(s=>s.stage==='specification').components.pass,true);
+    const studioBrowser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
+    try{const page=await studioBrowser.newPage({viewport:{width:1440,height:1000}});await page.goto(studioURL);await page.getByRole('button',{name:/Design specification/}).click();await page.getByRole('heading',{name:'Component contract'}).waitFor();await page.getByRole('heading',{name:'search-action · native'}).waitFor();}
+    finally{await studioBrowser.close();}
     const item=changed.comparison.find(p=>p.diff);
     assert.equal((await fetch(studioURL+'/visual-diff/'+item.diff)).status,200);
     assert.equal((await fetch(studioURL+'/visual-baseline/'+item.baselineScreenshot)).status,200);
     assert.equal((await fetch(studioURL+'/visual-diff/diff-999.png')).status,404);
   }finally{await new Promise(resolve=>studioServer.close(resolve));}
+  // A visually valid but undeclared variant blocks the component gate.
+  put('src/index.html',fixturePage().replace('data-designflow-component="search-action"','data-designflow-component="search-action" data-designflow-variant="ghost"'));
+  assert.equal((await browserAudit(c,[url])).pass,true);
+  assert.match(componentAssessment(c,'implementation').issues.join(' '),/unknown variant/);
+  assert.equal(audit(c).pass,false);
+  // A repeated component with an intentional different style needs documented disposition.
+  put('src/index.html',fixturePage().replace('</main>','<button data-designflow-component="search-action" style="background:#24344f">Other action</button></main>'));
+  assert.equal((await browserAudit(c,[url])).pass,true);
+  const drift=componentAssessment(c,'implementation');assert.ok(drift.warnings.length);assert.equal(drift.pass,false);
+  put('.designflow/qa/component-review.json',JSON.stringify({version:1,browserDigest:browserEvidence(c),scenarios:[],styleExceptions:drift.warnings.map(finding=>({finding,reason:'Synthetic fixture intentionally different style, explicit review for test coverage.'}))}));
+  assert.equal(componentAssessment(c,'implementation').pass,true);
   // Introduce an accessible-name violation and horizontal overflow in production.
   put('src/index.html',fixturePage().replace('</main>','<div style="width:2000px">Overflow test</div><button></button></main>'));
   assert.equal(run('gate','implementation').status,1);

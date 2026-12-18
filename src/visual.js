@@ -123,7 +123,7 @@ export function analyzeRendered(ctx,pages){
     if(canvasByViewport.has(viewport)&&canvasByViewport.get(viewport)!==canvasKey)emit('cross-page-canvas-drift',p.key,'Page canvas color or body font differs from another route at this viewport; check intentional variation');
     else canvasByViewport.set(viewport,canvasKey);
     for(const c of r.components??[]){
-      const key=viewport+' '+c.name,style=JSON.stringify(c.style);
+      const key=viewport+' '+c.name+' '+(c.variant??'default'),style=JSON.stringify(c.style);
       if(sameComponent.has(key)&&sameComponent.get(key)!==style)emit('component-style-drift',p.key,'Repeated declared component has different computed style: '+c.name);
       else sameComponent.set(key,style);
     }

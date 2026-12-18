@@ -147,6 +147,18 @@ function renderDetails(){
     }
     $('design-details').append(panel);
   }
+  const components=current().components;
+  if(components?.enabled){
+    const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Component contract'),make('p',components.pass?'Contract checks passed — review real controls':'Needs component evidence','muted'));
+    if(components.stack)panel.append(make('p',components.stack+' · '+components.style,'muted'));
+    for(const issue of [...components.issues,...components.warnings].slice(0,12))panel.append(make('p',issue,'alert blocked'));
+    for(const l of components.libraries)panel.append(make('p',l.id+' · '+(l.version??'project-owned')+' · '+l.license,'finding'));
+    for(const c of components.components){
+      const row=make('div',null,'finding');row.append(make('h3',c.id+' · '+c.library),make('p',c.use),make('p','Variants: '+c.variants.join(', ')),make('p','Coverage: '+c.coverage+' · '+c.status),make('p',c.visualAdaptation));
+      panel.append(row);
+    }
+    $('design-details').append(panel);
+  }
   const critic=current().critic;
   if(critic?.enabled){
     const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Rendered design critique'),make('p',critic.pass?'Reviewed — ready for human inspection':'Needs capture or review','muted'));

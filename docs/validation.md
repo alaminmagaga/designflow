@@ -37,3 +37,7 @@ npm run test:studio
 npm run test:critic
 npm pack --dry-run
 ```
+
+## v1.8 component verification
+
+Tests exercise stack detection, read-only compatibility ranking, direction binding, valid token references, marker coverage, pinned release/license metadata, declared npm resolution, rebase and archival. The live Chromium fixture covers unknown rendered variants, actual component markers, a repeated-component style difference and current review evidence, and Studio display. No external UI library is installed or claimed independently audited by these tests.

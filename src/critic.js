@@ -18,6 +18,7 @@ const pathsFor=(ctx,stage)=>{
     const p='.designflow/'+f;
     if(fs.existsSync(safe(ctx.root,p))&&(f!=='reference-assets'||fs.readdirSync(safe(ctx.root,p)).length))initial.push(p);
   }
+  if(stage==='specification'&&fs.existsSync(safe(ctx.root,'.designflow/component-contract.json')))initial.push('.designflow/component-contract.json');
   return [...initial,...(stage==='direction'?['.designflow/directions']:['.designflow/directions','.designflow/prototype','.designflow/DESIGN.md','.designflow/tokens.json','.designflow/flows.md','.designflow/components.md','.designflow/implementation-plan.md'])];
 };
 const targetsFor=(ctx,stage)=>{

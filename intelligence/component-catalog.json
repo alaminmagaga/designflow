@@ -1,0 +1,362 @@
+[
+  {
+    "id": "native",
+    "name": "Native HTML and project CSS",
+    "kind": "native",
+    "stacks": [
+      "html",
+      "react",
+      "vue",
+      "svelte",
+      "angular",
+      "unknown"
+    ],
+    "requiresStyles": [],
+    "packages": [],
+    "license": "project-owned",
+    "source": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "docs": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card",
+      "custom"
+    ],
+    "advice": "No added component dependency; native semantics first. Custom composite widgets still need keyboard testing.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "bootstrap",
+    "name": "Bootstrap",
+    "kind": "styled",
+    "stacks": [
+      "html",
+      "react",
+      "vue",
+      "svelte",
+      "angular"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "bootstrap"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/twbs/bootstrap",
+    "docs": "https://getbootstrap.com/docs/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card"
+    ],
+    "advice": "Customize Sass or CSS variables and avoid default theme appearance; verify interactive integration with framework.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "shadcn",
+    "name": "shadcn/ui",
+    "kind": "source-copy",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [
+      "tailwind"
+    ],
+    "packages": [],
+    "license": "MIT",
+    "source": "https://github.com/shadcn-ui/ui",
+    "docs": "https://ui.shadcn.com/docs",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card",
+      "combobox"
+    ],
+    "advice": "Adapt copied source and semantic tokens; review each registry item and its dependencies independently.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "radix",
+    "name": "Radix Primitives",
+    "kind": "headless",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-select",
+      "@radix-ui/react-tabs",
+      "@radix-ui/react-checkbox",
+      "@radix-ui/react-accordion",
+      "radix-ui"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/radix-ui/primitives",
+    "docs": "https://www.radix-ui.com/primitives/docs/overview/introduction",
+    "patterns": [
+      "select",
+      "checkbox",
+      "disclosure",
+      "dialog",
+      "tabs"
+    ],
+    "advice": "Unstyled interaction primitives; implement distinct product styling and test focus management.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "react-aria",
+    "name": "React Aria Components",
+    "kind": "headless",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "react-aria-components"
+    ],
+    "license": "Apache-2.0",
+    "source": "https://github.com/adobe/react-spectrum",
+    "docs": "https://react-spectrum.adobe.com/react-aria/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "table",
+      "list",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "combobox",
+      "search"
+    ],
+    "advice": "Style accessible interaction primitives using the approved tokens; test localization and complex input states.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "headless-ui",
+    "name": "Headless UI",
+    "kind": "headless",
+    "stacks": [
+      "react",
+      "vue"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "@headlessui/react",
+      "@headlessui/vue"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/tailwindlabs/headlessui",
+    "docs": "https://headlessui.com/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "combobox"
+    ],
+    "advice": "Use unstyled behavior; create the visual system yourself and confirm the framework-specific package.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "mui",
+    "name": "Material UI core",
+    "kind": "styled",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "@mui/material"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/mui/material-ui",
+    "docs": "https://mui.com/material-ui/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card",
+      "combobox"
+    ],
+    "advice": "Theme the core components explicitly; premium MUI X features are not covered by this entry.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "reka",
+    "name": "Reka UI",
+    "kind": "headless",
+    "stacks": [
+      "vue"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "reka-ui"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/unovue/reka-ui",
+    "docs": "https://reka-ui.com/",
+    "patterns": [
+      "select",
+      "checkbox",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "combobox",
+      "navigation"
+    ],
+    "advice": "Apply original visual tokens to Vue primitives and test keyboard/focus behavior.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "bits",
+    "name": "Bits UI",
+    "kind": "headless",
+    "stacks": [
+      "svelte"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "bits-ui"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/huntabyte/bits-ui",
+    "docs": "https://bits-ui.com/",
+    "patterns": [
+      "button",
+      "select",
+      "checkbox",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "combobox"
+    ],
+    "advice": "Use original styles with Svelte primitives; confirm compatibility with installed Svelte version.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "flowbite",
+    "name": "Flowbite open-source core",
+    "kind": "styled",
+    "stacks": [
+      "html",
+      "react",
+      "vue",
+      "svelte",
+      "angular"
+    ],
+    "requiresStyles": [
+      "tailwind"
+    ],
+    "packages": [
+      "flowbite"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/themesberg/flowbite",
+    "docs": "https://flowbite.com/docs/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card"
+    ],
+    "advice": "Use framework-appropriate integration; redesign default component surfaces. Pro templates and separate assets need their own license review.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "daisyui",
+    "name": "daisyUI",
+    "kind": "styled",
+    "stacks": [
+      "html",
+      "react",
+      "vue",
+      "svelte",
+      "angular"
+    ],
+    "requiresStyles": [
+      "tailwind"
+    ],
+    "packages": [
+      "daisyui"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/saadeghi/daisyui",
+    "docs": "https://daisyui.com/docs/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "navigation",
+      "table",
+      "list",
+      "status",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "search",
+      "pagination",
+      "card"
+    ],
+    "advice": "Define a product-specific theme and verify interactive behavior rather than relying on CSS classes for accessibility.",
+    "reviewedOn": "2026-12-18"
+  }
+]

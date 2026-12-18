@@ -22,8 +22,8 @@ export function collectRenderedMetrics() {
     if(el.matches('img,picture,svg,video'))counts.images++;
     if(el.matches('h1,h2,h3,h4,h5,h6'))counts.headings++;
     const name=el.getAttribute('data-designflow-component');
-    if(name&&/^[\w.-]{1,80}$/.test(name)&&components.length<200){
-      components.push({name,style:{color:s.color,background:s.backgroundColor,font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,radius:s.borderRadius,padding:s.padding,gap:s.gap,border:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,shadow:s.boxShadow}});
+    if(name!==null&&components.length<200){
+      components.push({name:/^[\w.-]{1,80}$/.test(name)?name:'__invalid-marker__',variant:(el.getAttribute('data-designflow-variant')??'default').slice(0,81),style:{color:s.color,background:s.backgroundColor,font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,radius:s.borderRadius,padding:s.padding,gap:s.gap,border:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,shadow:s.boxShadow}});
     }
   }
   const compact=obj=>Object.fromEntries(Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,30));

@@ -2,6 +2,19 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v1.8 Component Intelligence
+
+Use the curated, stack-aware component registry before implementation:
+
+```sh
+designflow component-plan --stack html --style bootstrap --needs button,field,table
+# after direction approval
+designflow component-init --stack html --style bootstrap --needs button,field,table
+designflow component-check specification
+```
+
+The reviewable component contract covers library provenance and pinned releases, state/variant specifications, accessible semantics, responsive behavior and semantic tokens. Actual browser evidence checks declared marker coverage and same-variant style differences; intentional exceptions require current review evidence. No automatic dependency installation. Native HTML remains a first-class option. New projects requiring the critic require components by default; existing projects opt in with component-enable before direction approval. See [Component Intelligence](docs/component-intelligence.md).
+
 ## v1.7 Rendered Design Critic
 
 Before each direction or specification approval, capture and inspect actual responsive previews:
@@ -108,7 +121,7 @@ Or use `npm install --save-dev github:alaminmagaga/designflow` and prefix comman
 1. Set the intended production UI sourcePaths (e.g. ["src", "public/styles.css"]) in .designflow/config.json before first approval. Narrow paths to actual UI source; do not include dependencies or the whole repo. Paths can be created during implementation.
 2. Agent completes brief/research/references and creative-brief.json, then runs reference-init and completes the structured board (required by default for new projects), then runs art-init and completes the art board before creating directions/<slug>/index.html, rationale.md and direction.json for each of at least 3 directions (quick-change permits one). Run designflow directions and designflow scan direction. Capture and critique the previews with critic-capture direction, resolve findings and complete direction review evidence.
 3. Run `designflow studio` (or `designflow preview`), inspect each desktop/mobile direction and compare tradeoffs. Run `designflow validate direction`. **You**, the human, run `designflow approve direction --reviewer "Your Name" --selected SLUG` and confirm the hash in your terminal.
-4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Capture and critique the prototype with critic-capture specification. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
+4. Agent refines chosen direction, writes DESIGN.md, semantic tokens, flows, component inventory, plan, prototype/index.html and specification review. Complete the component contract with component-init and component-check specification when enabled. Capture and critique the prototype with critic-capture specification. Review the polished prototype and run `designflow validate specification`, then `designflow approve specification --reviewer "Your Name"`.
 5. Agent checks `designflow gate specification` before building production UI. Implement only the approved design.
 6. Run project tests, install optional QA tooling below, review real screenshots and record keyboard/flows/manual checks in qa/manual.md. Fill implementation review and changes.md. Run `designflow browser-audit http://localhost:3000/` (include all representative local route URLs), `designflow audit`, and `designflow validate implementation`. Then human runs `designflow approve implementation --reviewer "Your Name"`.
 7. `designflow gate implementation` checks final approval. Reject a stage with `designflow reject direction --reason "Needs clearer hierarchy"`; downstream approvals are invalidated. `designflow new-cycle` archives evidence for another feature or design iteration.
