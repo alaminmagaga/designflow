@@ -259,3 +259,6 @@ npm run test:browser
 ```
 
 The core is portable JavaScript (ES modules), with two pinned packages for image comparison. Optional browser packages are installed in the consuming project. The framework delegates visual generation to the user's coding/design agent, and works without a commercial design tool.
+
+### Visual ambition
+New CLI projects with required visual assets also require a per-direction visual ambition review (use `--ambition-mode required|optional` explicitly if needed). Existing projects can opt in with `designflow ambition-enable` before seeking approval again. After actual screenshot critique, `designflow ambition-init` creates the review; `designflow ambition-check` verifies it. The pipeline can prepare the draft automatically. Every direction needs a visual thesis, benchmark departure, tradeoff, purposeful imagery and visualization decisions, and four separately scored areas: identity, composition, visual language and expressive quality. Each needs 3/5 or more, with a total of at least 16/20. Asset references must match reviewed local visual assets when used; visualization markers must exist in the design HTML. Thoughtful omission is valid. Reviews bind to the direction digest and cycle; editing the design requires re-review. This structural gate cannot objectively establish aesthetics or replace independent human approval.
