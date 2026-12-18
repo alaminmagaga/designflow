@@ -31,7 +31,11 @@
       "search",
       "pagination",
       "card",
-      "custom"
+      "custom",
+      "calendar",
+      "chart",
+      "progress",
+      "icon"
     ],
     "advice": "No added component dependency; native semantics first. Custom composite widgets still need keyboard testing.",
     "reviewedOn": "2026-12-18"
@@ -102,9 +106,13 @@
       "search",
       "pagination",
       "card",
-      "combobox"
+      "combobox",
+      "calendar",
+      "chart",
+      "progress",
+      "icon"
     ],
-    "advice": "Adapt copied source and semantic tokens; review each registry item and its dependencies independently.",
+    "advice": "Use a coherent primitive family and actual registry source; verify every item, dependencies and license, and customize semantic tokens.",
     "reviewedOn": "2026-12-18"
   },
   {
@@ -357,6 +365,119 @@
       "card"
     ],
     "advice": "Define a product-specific theme and verify interactive behavior rather than relying on CSS classes for accessibility.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "base-ui",
+    "name": "Base UI",
+    "kind": "headless",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "@base-ui/react"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/mui/base-ui",
+    "docs": "https://base-ui.com/",
+    "patterns": [
+      "button",
+      "field",
+      "select",
+      "checkbox",
+      "disclosure",
+      "dialog",
+      "tabs",
+      "combobox"
+    ],
+    "advice": "Use only reviewed open-source core packages; verify exact release and actual license, accessibility, dependency compatibility and original token mapping. Paid features are not covered.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "recharts",
+    "name": "Recharts",
+    "kind": "styled",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "recharts"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/recharts/recharts",
+    "docs": "https://recharts.org/",
+    "patterns": [
+      "chart"
+    ],
+    "advice": "Use only reviewed open-source core packages; verify exact release and actual license, accessibility, dependency compatibility and original token mapping. Paid features are not covered.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "echarts",
+    "name": "Apache ECharts",
+    "kind": "styled",
+    "stacks": [
+      "html",
+      "react",
+      "vue",
+      "svelte",
+      "angular"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "echarts"
+    ],
+    "license": "Apache-2.0",
+    "source": "https://github.com/apache/echarts",
+    "docs": "https://echarts.apache.org/",
+    "patterns": [
+      "chart"
+    ],
+    "advice": "Use only reviewed open-source core packages; verify exact release and actual license, accessibility, dependency compatibility and original token mapping. Paid features are not covered.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "lucide-react",
+    "name": "Lucide React",
+    "kind": "styled",
+    "stacks": [
+      "react"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "lucide-react"
+    ],
+    "license": "ISC",
+    "source": "https://github.com/lucide-icons/lucide",
+    "docs": "https://lucide.dev/",
+    "patterns": [
+      "icon"
+    ],
+    "advice": "Use only reviewed open-source core packages; verify exact release and actual license, accessibility, dependency compatibility and original token mapping. Paid features are not covered.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "motion",
+    "name": "Motion core",
+    "kind": "headless",
+    "stacks": [
+      "react",
+      "html",
+      "vue"
+    ],
+    "requiresStyles": [],
+    "packages": [
+      "motion"
+    ],
+    "license": "MIT",
+    "source": "https://github.com/motiondivision/motion",
+    "docs": "https://motion.dev/",
+    "patterns": [
+      "motion"
+    ],
+    "advice": "Use only reviewed open-source core packages; verify exact release and actual license, accessibility, dependency compatibility and original token mapping. Paid features are not covered.",
     "reviewedOn": "2026-12-18"
   }
 ]
