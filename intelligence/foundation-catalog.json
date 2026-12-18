@@ -1,0 +1,20 @@
+[
+  {"id":"shadcn","role":"foundation","name":"shadcn/ui","stacks":["react"],"styles":["tailwind"],"access":"open-source","docs":"https://ui.shadcn.com/docs","registry":"official","families":["base-ui","radix","react-aria"]},
+  {"id":"base-ui","role":"primitive","name":"Base UI","stacks":["react"],"styles":[],"access":"open-source","docs":"https://base-ui.com/","packages":["@base-ui/react"]},
+  {"id":"radix","role":"primitive","name":"Radix UI","stacks":["react"],"styles":[],"access":"open-source","docs":"https://www.radix-ui.com/","packages":["radix-ui","@radix-ui/react-dialog"]},
+  {"id":"react-aria","role":"primitive","name":"React Aria","stacks":["react"],"styles":[],"access":"open-source","docs":"https://react-spectrum.adobe.com/react-aria/","packages":["react-aria-components"]},
+  {"id":"untitled-ui","role":"application","name":"Untitled UI","stacks":["react"],"styles":["tailwind"],"access":"mixed","docs":"https://www.untitledui.com/react/docs/introduction","families":["react-aria"]},
+  {"id":"origin-ui","role":"application","name":"Origin UI","stacks":["react"],"styles":["tailwind"],"access":"review-item","docs":"https://originui.com/"},
+  {"id":"tailwind-plus","role":"creative","name":"Tailwind Plus","stacks":["html","react","vue"],"styles":["tailwind"],"access":"commercial","docs":"https://tailwindcss.com/plus"},
+  {"id":"aceternity","role":"creative","name":"Aceternity UI","stacks":["react"],"styles":["tailwind"],"access":"mixed","docs":"https://ui.aceternity.com/"},
+  {"id":"magic-ui","role":"creative","name":"Magic UI","stacks":["react"],"styles":["tailwind"],"access":"mixed","docs":"https://magicui.design/"},
+  {"id":"tremor","role":"visualization","name":"Tremor","stacks":["react"],"styles":["tailwind"],"access":"review-item","docs":"https://www.tremor.so/"},
+  {"id":"recharts","role":"visualization","name":"Recharts","stacks":["react"],"styles":[],"access":"open-source","docs":"https://recharts.org/","packages":["recharts"]},
+  {"id":"echarts","role":"visualization","name":"Apache ECharts","stacks":["html","react","vue","svelte","angular"],"styles":[],"access":"open-source","docs":"https://echarts.apache.org/","packages":["echarts"]},
+  {"id":"motion","role":"motion","name":"Motion","stacks":["html","react","vue"],"styles":[],"access":"mixed","docs":"https://motion.dev/","packages":["motion"]},
+  {"id":"lucide","role":"icons","name":"Lucide","stacks":["html","react","vue","svelte","angular"],"styles":[],"access":"open-source","docs":"https://lucide.dev/","packages":["lucide-react"]},
+  {"id":"native","role":"foundation","name":"Project-owned HTML/CSS","stacks":["html","react","vue","svelte","angular"],"styles":[],"access":"project-owned","docs":"https://www.w3.org/WAI/ARIA/apg/patterns/"},
+  {"id":"bootstrap","role":"foundation","name":"Bootstrap","stacks":["html","react","vue","svelte","angular"],"styles":["bootstrap"],"access":"open-source","docs":"https://getbootstrap.com/docs/","packages":["bootstrap"]},
+  {"id":"vue-reka","role":"primitive","name":"Reka UI","stacks":["vue"],"styles":[],"access":"open-source","docs":"https://reka-ui.com/","packages":["reka-ui"]},
+  {"id":"svelte-bits","role":"primitive","name":"Bits UI","stacks":["svelte"],"styles":[],"access":"open-source","docs":"https://bits-ui.com/","packages":["bits-ui"]}
+]
