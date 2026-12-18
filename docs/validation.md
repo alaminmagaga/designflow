@@ -56,3 +56,13 @@ orchestrated browser-audit and audit through the human-approval stop; the critic
 fixture verifies explicit capture and no repeat of current capture. These
 fixtures use synthetic test approvals, not real human sign-off. npm pack
 --dry-run passed. Hosted CI is a separate verification step.
+
+## v2.1 benchmark verification
+
+79 core regression tests passed locally, including benchmark case setup,
+preregistered controls, fixed screenshot dimensions, independent-review
+minimum, paired score calculation, duplicate reviewer rejection, protocol
+deviation and evidence tampering. A live Chromium integration captured 12
+viewport screenshots of synthetic local fixture pages, checked off-origin
+request blocking and opened the anonymous review packet. These synthetic
+fixtures prove workflow behavior, not real-world comparative design quality.

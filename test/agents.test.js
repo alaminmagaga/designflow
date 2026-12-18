@@ -109,7 +109,7 @@ test('native MCP project root selection and new read-only tools work via stdio',
   const r=spawnSync(process.execPath,[mcp,'--project',root],{cwd:os.tmpdir(),encoding:'utf8',input:reqs.map(JSON.stringify).join('\n')+'\n'});
   assert.equal(r.status,0,r.stderr);
   const lines=r.stdout.trim().split('\n').map(JSON.parse);
-  assert.equal(lines[0].result.serverInfo.version,'2.0.0');
+  assert.equal(lines[0].result.serverInfo.version,'2.1.0');
   assert.equal(lines[1].result.tools.length,26);
   assert.ok(lines[1].result.tools.every(t=>!/(approve|install|write|connect)/.test(t.name)));
   assert.equal(JSON.parse(lines[2].result.content[0].text).profile,'civic-tech');

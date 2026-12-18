@@ -2,6 +2,23 @@
 
 A free-first, agent-agnostic design engineering workflow for vibe coding without default AI aesthetics. It makes research, original visual alternatives, a human-approved design specification and evidence-based quality checks part of every project.
 
+## v2.1 Design Quality Benchmarking
+
+Compare ordinary vibe-coded designs against DesignFlow-assisted designs using the
+same brief, model, time budget and viewport sizes:
+
+```sh
+designflow benchmark cases
+designflow benchmark init paios
+designflow benchmark report
+```
+
+Five project-inspired case briefs, anonymized paired screenshot packets,
+human scoring with concrete evidence, preference counts, blockers and time
+comparison. Capture both designs and collect at least three independent
+reviews before reporting comparative scores. No fabricated benchmark outcomes
+or automatic quality claims. See [Benchmarking](docs/benchmarking.md).
+
 ## v2.0 Automated Design Orchestrator
 
 Use one resumable workflow from research to human-approved design and QA:

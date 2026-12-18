@@ -6,6 +6,7 @@ import {init,context,status,stageHash,record,reject,assertPrior,newCycle,harden,
 import {validateStage,audit,scan} from '../src/quality.js';
 import {browserAudit} from '../src/browser.js';
 import {pipelineStatus,pipelineHandoff,pipelineRun} from '../src/orchestrator.js';
+import {benchmarkCases,benchmarkInit,benchmarkCapture,benchmarkRegister,benchmarkPacket,benchmarkReview,benchmarkReport} from '../src/benchmark.js';
 import {preview} from '../src/preview.js';
 import {approvalBytes,trustPolicy} from '../src/trust.js';
 import {assetCatalog,assetPlan,enableAssets,initAssets,rebaseAssets,assetAssessment,inspectAsset,optimizeAsset} from '../src/assets.js';
@@ -66,6 +67,13 @@ const help=`DesignFlow — design first, implement only after approval
   designflow critic-ollama <direction|specification> --model MODEL
   designflow scan [direction|specification|implementation]
   designflow status
+  designflow benchmark cases
+  designflow benchmark init CASE
+  designflow benchmark capture baseline|designflow --url LOCAL_URL --url LOCAL_URL
+  designflow benchmark register baseline|designflow --file RUN.json
+  designflow benchmark packet
+  designflow benchmark review --file REVIEW.json
+  designflow benchmark report
   designflow pipeline [status|next|run] [--prepare] [--capture] [--url LOCAL_URL] [--stack STACK] [--style STYLE]
   designflow harden [--approval-mode standard|enforced]
   designflow approval-request <stage> --reviewer ID [--selected FOLDER]
@@ -94,6 +102,19 @@ async function main() {
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
   const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'},'critic-mode':{type:'string'},'component-mode':{type:'string'},'asset-mode':{type:'string'},subject:{type:'string'},out:{type:'string'},width:{type:'string'},quality:{type:'string'},stack:{type:'string'},style:{type:'string'},'manifest-path':{type:'string'},needs:{type:'string'},file:{type:'string'},model:{type:'string'},prepare:{type:'boolean'},capture:{type:'boolean'},url:{type:'string',multiple:true}}});
   const stage=positionals[0];
+  if(command==='benchmark'){
+    const root=process.cwd(),action=stage??'cases';
+    if(action==='cases'&&positionals.length<=1)print(benchmarkCases());
+    else if(action==='init'&&positionals.length===2)print(benchmarkInit(root,positionals[1]));
+    else if(action==='capture'&&positionals.length===2)print(await benchmarkCapture(root,positionals[1],values.url));
+    else if(action==='register'&&positionals.length===2)print(benchmarkRegister(root,positionals[1],values.file));
+    else if(action==='packet'&&positionals.length===1)print(benchmarkPacket(root));
+    else if(action==='review'&&positionals.length===1)print(benchmarkReview(root,values.file));
+    else if(action==='report'&&positionals.length===1)print(benchmarkReport(root));
+    else throw new Error('Use benchmark cases|init CASE|capture VARIANT --url LOCAL_URL|register VARIANT --file FILE|packet|review --file FILE|report');
+    return;
+  }
+
   if(command==='skills'){print(skillList(stage));return;}
   if(command==='skill'){console.log(skillContent(stage));return;}
   if(command==='providers'){print(providerList(stage));return;}
