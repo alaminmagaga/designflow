@@ -9,6 +9,7 @@ import {pipelineStatus,pipelineHandoff,pipelineRun} from '../src/orchestrator.js
 import {benchmarkCases,benchmarkInit,benchmarkCapture,benchmarkRegister,benchmarkPacket,benchmarkReview,benchmarkReport} from '../src/benchmark.js';
 import {preview} from '../src/preview.js';
 import {approvalBytes,trustPolicy} from '../src/trust.js';
+import {enableAmbition,initAmbition,ambitionAssessment} from '../src/ambition.js';
 import {assetCatalog,assetPlan,enableAssets,initAssets,rebaseAssets,assetAssessment,inspectAsset,optimizeAsset} from '../src/assets.js';
 import {componentCatalog,componentPlan,enableComponents,initComponents,rebaseComponents,componentAssessment} from '../src/components.js';
 import {enableCritic,captureCritic,criticAssessment,criticPrompt,importCritic,ollamaCritic,criticHistory} from '../src/critic.js';
@@ -20,7 +21,7 @@ import {listProfiles,getProfile,activeProfile,activateIntelligence,directionAsse
 import {skillList,skillContent,skillStatus,installSkills} from '../src/agents.js';
 import {providerList,getProvider,planProviders,mcpConfig,providerStatus} from '../src/providers.js';
 const help=`DesignFlow — design first, implement only after approval
-  designflow init [--name NAME] [--mode MODE] [--profile ID] [--reference-mode required|optional] [--art-mode required|optional] [--critic-mode required|optional] [--component-mode required|optional] [--asset-mode required|optional]
+  designflow init [--name NAME] [--mode MODE] [--profile ID] [--reference-mode required|optional] [--art-mode required|optional] [--critic-mode required|optional] [--component-mode required|optional] [--asset-mode required|optional] [--ambition-mode required|optional]
   designflow profiles
   designflow skills [direction|specification|implementation]
   designflow skill ID
@@ -47,6 +48,7 @@ const help=`DesignFlow — design first, implement only after approval
   designflow asset-catalog
   designflow asset-plan [--subject TEXT]
   designflow asset-enable
+  designflow ambition-enable | ambition-init | ambition-check
   designflow asset-init <direction|specification>
   designflow asset-rebase <direction|specification>
   designflow asset-check <direction|specification|implementation>
@@ -100,7 +102,7 @@ async function main() {
   const [command,...rest]=process.argv.slice(2);
   if(!command||['help','--help','-h'].includes(command)){console.log(help);return;}
   if(command==='--version'){console.log(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);return;}
-  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'},'critic-mode':{type:'string'},'component-mode':{type:'string'},'asset-mode':{type:'string'},subject:{type:'string'},out:{type:'string'},width:{type:'string'},quality:{type:'string'},stack:{type:'string'},style:{type:'string'},'manifest-path':{type:'string'},needs:{type:'string'},file:{type:'string'},model:{type:'string'},prepare:{type:'boolean'},capture:{type:'boolean'},url:{type:'string',multiple:true}}});
+  const {values,positionals}=parseArgs({args:rest,allowPositionals:true,options:{name:{type:'string'},mode:{type:'string'},port:{type:'string'},reviewer:{type:'string'},selected:{type:'string'},reason:{type:'string'},profile:{type:'string'},host:{type:'string'},'package-version':{type:'string'},'expected-hash':{type:'string'},'trust-policy':{type:'string'},'approval-mode':{type:'string'},request:{type:'string'},signature:{type:'string'},'require-signed':{type:'boolean'},'require-visual':{type:'boolean'},baseline:{type:'string'},'max-diff':{type:'string'},query:{type:'string'},limit:{type:'string'},'include-directories':{type:'boolean'},'reference-mode':{type:'string'},'art-mode':{type:'string'},'brand-color':{type:'string'},'critic-mode':{type:'string'},'component-mode':{type:'string'},'asset-mode':{type:'string'},'ambition-mode':{type:'string'},subject:{type:'string'},out:{type:'string'},width:{type:'string'},quality:{type:'string'},stack:{type:'string'},style:{type:'string'},'manifest-path':{type:'string'},needs:{type:'string'},file:{type:'string'},model:{type:'string'},prepare:{type:'boolean'},capture:{type:'boolean'},url:{type:'string',multiple:true}}});
   const stage=positionals[0];
   if(command==='benchmark'){
     const root=process.cwd(),action=stage??'cases';
@@ -127,7 +129,7 @@ async function main() {
   if(command==='reference-discover'){print(discoverReferences(values.profile??'general',values.query??'',Number(values.limit??10),{includeDirectories:values['include-directories']??false}));return;}
   if(command==='profiles'){print(listProfiles());return;}
   if(command==='intelligence'&&values.profile){print(getProfile(values.profile));return;}
-  if(command==='init'){const c=init(process.cwd(),{...values,referenceMode:values['reference-mode']??'required',artMode:values['art-mode']??values['reference-mode']??'required',criticMode:values['critic-mode']??values['art-mode']??values['reference-mode']??'required',componentMode:values['component-mode']??values['critic-mode']??values['art-mode']??values['reference-mode']??'required',assetMode:values['asset-mode']??values['component-mode']??values['critic-mode']??values['art-mode']??values['reference-mode']??'required'});console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
+  if(command==='init'){const c=init(process.cwd(),{...values,referenceMode:values['reference-mode']??'required',artMode:values['art-mode']??values['reference-mode']??'required',criticMode:values['critic-mode']??values['art-mode']??values['reference-mode']??'required',componentMode:values['component-mode']??values['critic-mode']??values['art-mode']??values['reference-mode']??'required',ambitionMode:values['ambition-mode']??values['asset-mode']??values['component-mode']??values['critic-mode']??values['art-mode']??values['reference-mode']??'required',assetMode:values['asset-mode']??values['component-mode']??values['critic-mode']??values['art-mode']??values['reference-mode']??'required'});console.log('Initialized '+c.config.name+'. Read .designflow/AGENT.md and complete the brief.');return;}
   if(values['trust-policy'])process.env.DESIGNFLOW_TRUST_POLICY=values['trust-policy'];
   const c=context();
   switch(command) {
@@ -161,6 +163,9 @@ async function main() {
     case 'upgrade': {const result=activateIntelligence(c,values.profile??c.config.profile??'general');const skills=installSkills(c.root,'portable');print({profile:result.id,skills,message:'Intelligence updated; inspect creative-brief.json and direction metadata. Changed artifacts invalidate previous approvals.'});break;}
     case 'asset-plan': print(assetPlan(c,{subject:values.subject}));break;
     case 'asset-enable': print(enableAssets(c));break;
+    case 'ambition-enable': print(enableAmbition(c));break;
+    case 'ambition-init': print(initAmbition(c));break;
+    case 'ambition-check': {const a=ambitionAssessment(c);print(a);if(!a.pass)process.exitCode=1;break;}
     case 'asset-init': print(initAssets(c,stage));break;
     case 'asset-rebase': print(rebaseAssets(c,stage));break;
     case 'asset-check': {const r=assetAssessment(c,stage);requirePass({...r,pass:r.enabled&&r.pass});break;}
