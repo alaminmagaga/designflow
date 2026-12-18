@@ -1,0 +1,101 @@
+[
+  {
+    "id": "owned",
+    "name": "Project-owned or user-supplied visuals",
+    "kind": "original",
+    "url": null,
+    "terms": null,
+    "advice": "Confirm ownership, consent and permission for intended use. Do not expose personal data.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "generated",
+    "name": "Original generated visuals",
+    "kind": "generation",
+    "url": null,
+    "terms": null,
+    "advice": "Use an authorized image generation tool; record model, prompt, terms and limitations. Do not present synthetic people as actual participants.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "unsplash",
+    "name": "Unsplash free collection",
+    "kind": "photo",
+    "url": "https://unsplash.com/",
+    "terms": "https://unsplash.com/license",
+    "advice": "Confirm the specific image is in the free collection; review third-party rights and API-specific terms.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "pexels",
+    "name": "Pexels",
+    "kind": "photo",
+    "url": "https://www.pexels.com/",
+    "terms": "https://www.pexels.com/license/",
+    "advice": "Inspect the specific asset and restrictions; do not imply endorsement or depict identifiable people misleadingly.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "pixabay",
+    "name": "Pixabay",
+    "kind": "photo-illustration",
+    "url": "https://pixabay.com/",
+    "terms": "https://pixabay.com/service/license-summary/",
+    "advice": "Inspect asset-specific permissions and third-party rights; not every use is permitted.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "openverse",
+    "name": "Openverse",
+    "kind": "discovery",
+    "url": "https://docs.openverse.org/",
+    "terms": "https://openverse.org/",
+    "advice": "Discovery index only. Verify the original file page, author and actual license independently.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "wikimedia",
+    "name": "Wikimedia Commons",
+    "kind": "discovery",
+    "url": "https://commons.wikimedia.org/",
+    "terms": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "advice": "License varies per file; verify attribution, derivative/share-alike conditions and other rights.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "lucide",
+    "name": "Lucide",
+    "kind": "icons",
+    "url": "https://lucide.dev/icons/",
+    "terms": "https://lucide.dev/license",
+    "advice": "ISC core; confirm the exact icon and version, use a consistent line weight.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "heroicons",
+    "name": "Heroicons",
+    "kind": "icons",
+    "url": "https://heroicons.com/",
+    "terms": "https://github.com/tailwindlabs/heroicons",
+    "advice": "MIT core; choose one appropriate outline/solid style.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "tabler",
+    "name": "Tabler Icons",
+    "kind": "icons",
+    "url": "https://tabler.io/icons",
+    "terms": "https://github.com/tabler/tabler-icons",
+    "advice": "MIT core; use consistent stroke, size and semantic meanings.",
+    "reviewedOn": "2026-12-18"
+  },
+  {
+    "id": "phosphor",
+    "name": "Phosphor Icons",
+    "kind": "icons",
+    "url": "https://phosphoricons.com/",
+    "terms": "https://github.com/phosphor-icons/core",
+    "advice": "MIT core; choose a consistent weight and review exact files.",
+    "reviewedOn": "2026-12-18"
+  }
+]

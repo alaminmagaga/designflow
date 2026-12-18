@@ -41,3 +41,7 @@ npm pack --dry-run
 ## v1.8 component verification
 
 Tests exercise stack detection, read-only compatibility ranking, direction binding, valid token references, marker coverage, pinned release/license metadata, declared npm resolution, rebase and archival. The live Chromium fixture covers unknown rendered variants, actual component markers, a repeated-component style difference and current review evidence, and Studio display. No external UI library is installed or claimed independently audited by these tests.
+
+## v1.9 visual asset verification
+
+Core tests cover read-only planning, imagery-free strategies, reviewed local artifacts, checksums, remote/unregistered image rejection, alt and provenance evidence, static SVG restrictions, path safety, rebase and archival. The live Chromium fixture verifies actual response hashes, scoped source bytes, Studio asset display and rejection of substituted image bytes even when axe passes. An optional Sharp smoke test using a temporary installation converted a synthetic 640×480 PNG to a 320×240 WebP without changing the input. These are technical and fixture tests, not evidence that any external image was licensed or generated.

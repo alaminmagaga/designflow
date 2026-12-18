@@ -147,6 +147,19 @@ function renderDetails(){
     }
     $('design-details').append(panel);
   }
+  const assets=current().assets;
+  if(assets?.enabled){
+    const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Visual asset evidence'),make('p',assets.pass?'Asset checks passed — inspect visual relevance':'Needs asset review','muted'));
+    for(const issue of [...assets.issues,...assets.warnings].slice(0,12))panel.append(make('p',issue,'finding'));
+    for(const strategy of (assets.strategies??[]).filter(x=>stage!=='direction'||x.target===selected))panel.append(make('p',strategy.visualAnchor),make('p',strategy.rationale,'muted'));
+    for(const a of assets.assets.filter(x=>stage!=='direction'||x.target===selected)){
+      const row=make('div',null,'finding');row.append(make('h3',a.id+' · '+a.kind),make('p',a.source+' · '+a.license),make('p',a.usage),make('p',a.visualFit));
+      const thumbnail=a.files.find(f=>['png','jpeg','webp'].includes(f.format));if(thumbnail){const image=make('img');image.className='screenshot';image.loading='lazy';image.alt=a.decorative?'':a.alt;image.src='/artifacts/'+thumbnail.path.slice('.designflow/'.length);row.append(image);}
+      for(const f of a.files)row.append(make('small',f.format+' · '+Math.round(f.bytes/1024)+' KiB'+(f.width?' · '+f.width+' × '+f.height:'')));
+      panel.append(row);
+    }
+    $('design-details').append(panel);
+  }
   const components=current().components;
   if(components?.enabled){
     const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Component contract'),make('p',components.pass?'Contract checks passed — review real controls':'Needs component evidence','muted'));

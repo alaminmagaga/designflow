@@ -4,6 +4,7 @@ import {parseArgs} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs';
 import {context,status,safe} from '../src/workflow.js';
+import {assetCatalog,assetPlan,assetAssessment} from '../src/assets.js';
 import {componentCatalog,componentPlan,componentAssessment} from '../src/components.js';
 import {criticAssessment,criticPrompt} from '../src/critic.js';
 import {artPlan,artAssessment} from '../src/art.js';
@@ -35,9 +36,13 @@ const tools=[
   {name:'designflow_component_catalog',description:'Read the curated open-source component registry',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_component_plan',description:'Read stack-aware component recommendations; no dependency installation',inputSchema:{type:'object',properties:{stack:{enum:['html','react','vue','svelte','angular','unknown']},style:{enum:['tailwind','bootstrap','custom','unknown']},manifestPath:{type:'string'},needs:{type:'array',items:{type:'string'}}},additionalProperties:false}},
   {name:'designflow_component_check',description:'Read component contract and rendered coverage readiness',inputSchema:{type:'object',properties:{stage:{enum:['specification','implementation']}},additionalProperties:false}},
+  {name:'designflow_asset_catalog',description:'Read curated visual asset sources and usage caveats',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_asset_plan',description:'Read project-specific imagery planning and authorized source/generation guidance without network calls',inputSchema:{type:'object',properties:{subject:{type:'string'}},additionalProperties:false}},
+  {name:'designflow_asset_check',description:'Read asset provenance and rendered evidence readiness',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},required:['stage'],additionalProperties:false}},
   {name:'designflow_scan',description:'Run read-only heuristic scan of direction, specification or implementation source',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}}
 ];
 function call(name,args) {
+  if(name==='designflow_asset_catalog')return assetCatalog();
   if(name==='designflow_component_catalog')return componentCatalog();
   if(name==='designflow_skills')return skillList(args.stage);
   if(name==='designflow_skill')return skillContent(args.id);
@@ -45,6 +50,8 @@ function call(name,args) {
   if(name==='designflow_provider')return getProvider(args.id);
   const c=context(project);
   switch(name) {
+    case 'designflow_asset_plan':return assetPlan(c,args);
+    case 'designflow_asset_check':return assetAssessment(c,args.stage);
     case 'designflow_component_plan':return componentPlan(c,args);
     case 'designflow_component_check':return componentAssessment(c,args.stage??'specification');
     case 'designflow_critic_check':return criticAssessment(c,args.stage);

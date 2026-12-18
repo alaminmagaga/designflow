@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {scan} from './anti-slop.js';
+import {assetAssessment} from './assets.js';
 import {componentAssessment} from './components.js';
 import {criticAssessment} from './critic.js';
 import {artAssessment,artSpecAssessment} from './art.js';
@@ -60,7 +61,8 @@ export function validateStage(ctx,stage) {
   const art=stage==='direction'?artAssessment(ctx):stage==='specification'?artSpecAssessment(ctx):null;
   const critic=criticAssessment(ctx,stage);
   const components=componentAssessment(ctx,stage);
-  return {pass:components.pass&&critic.pass&&(art?.pass??true)&&visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references,art,critic,components};
+  const assets=assetAssessment(ctx,stage);
+  return {pass:assets.pass&&components.pass&&critic.pass&&(art?.pass??true)&&visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references,art,critic,components,assets};
 }
 export function audit(ctx) {
   const source=scan(ctx,ctx.config.sourcePaths);
@@ -69,7 +71,8 @@ export function audit(ctx) {
   const browserPass=Boolean(browserDigest);
   const contrast=tokenContrast(ctx);
   const components=componentAssessment(ctx,'implementation');
-  const report={...source,visual,contrast,components,browserDigest,browser:browserPass?'passed':'missing, failed or stale',sourceDigest:sourceDigest(ctx),blocking:source.blocking+visual.issues.length+contrast.issues.length+components.issues.length+(browserPass?0:1),generatedAt:new Date().toISOString()};
+  const assets=assetAssessment(ctx,'implementation');
+  const report={...source,visual,contrast,components,assets,browserDigest,browser:browserPass?'passed':'missing, failed or stale',sourceDigest:sourceDigest(ctx),blocking:source.blocking+visual.issues.length+contrast.issues.length+components.issues.length+assets.issues.length+(browserPass?0:1),generatedAt:new Date().toISOString()};
   report.pass=report.blocking===0;
   writeJSON(safe(ctx.root,'.designflow/qa/report.json'),report);
   return report;

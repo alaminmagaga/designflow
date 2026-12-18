@@ -11,6 +11,8 @@ import {audit,categories,validateStage} from '../src/quality.js';
 import {studio} from '../src/studio.js';
 import {createBaseline,visualCheck,visualAnalyze} from '../src/visual.js';
 import {enableComponents,initComponents,componentAssessment} from '../src/components.js';
+import {PNG} from 'pngjs';
+import {enableAssets,initAssets,inspectAsset,assetAssessment} from '../src/assets.js';
 import {browserAudit} from '../src/browser.js';
 import {activeProfile} from '../src/intelligence.js';
 import {chromium} from 'playwright';
@@ -50,10 +52,20 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
     put('.designflow/directions/'+slug+'/rationale.md','Fixture direction: '+slug+'; test distinct visual treatment.');
     put('.designflow/directions/'+slug+'/direction.json',JSON.stringify({...Object.fromEntries(['layout','palette','typography','density','visualAnchor'].map((k,i)=>[k,concepts[slug][i]])),tradeoffs:'Synthetic fixture tradeoff for '+slug}));
   }
-  enableComponents(c);
+  enableComponents(c);enableAssets(c);
+  const directionAssets=initAssets(c,'direction').board;
+  for(const strategy of directionAssets.strategies)Object.assign(strategy,{status:'reviewed',visualAnchor:evidence,rationale:evidence,iconFamily:'none'});
+  put('.designflow/asset-direction.json',JSON.stringify(directionAssets));
   score('direction');assert.equal(run('validate','direction').status,0);fixtureApprove('direction');
   for(const n of ['DESIGN','flows','components','implementation-plan'])put('.designflow/'+n+'.md','Selected directory concept; search by name with keyboard-operable form and result count.');
-  put('.designflow/prototype/index.html',fixturePage());
+  const withAsset=html=>html.replace('</main>','<img src="service.png" data-designflow-asset="service-image" alt="Service directory fixture" width="48" height="32"></main>');
+  const picture=new PNG({width:48,height:32});picture.data.fill(120);const originalImage=PNG.sync.write(picture);
+  put('.designflow/prototype/index.html',withAsset(fixturePage()));
+  fs.writeFileSync(path.join(root,'.designflow/prototype/service.png'),originalImage);
+  const specAssets=initAssets(c,'specification').board;
+  Object.assign(specAssets.strategies[0],{status:'reviewed',visualAnchor:evidence,rationale:evidence,iconFamily:'none'});
+  specAssets.assets.push({id:'service-image',target:'prototype',kind:'illustration',source:'owned',status:'reviewed',creator:'Fixture author',license:'Project-owned',permission:evidence,rightsNotes:evidence,usage:evidence,visualFit:evidence,attribution:'',attributionReason:evidence,decorative:false,alt:'Service directory fixture',files:[{path:'.designflow/prototype/service.png',sha256:inspectAsset(c,'.designflow/prototype/service.png').sha256}]});
+  put('.designflow/asset-specification.json',JSON.stringify(specAssets));
   put('.designflow/tokens.json',JSON.stringify({colors:{text:'#19362d',surface:'#f4f3ed'},contrastPairs:[{foreground:'text',background:'surface'}],typography:{body:'system-ui'},spacing:{m:12},radii:{none:0}}));
   const {board}=initComponents(c,{stack:'html',style:'custom',needs:['button']});
   board.stackNotes=evidence;board.libraries[0].reason=evidence;board.libraries[0].licenseEvidence=evidence;
@@ -62,13 +74,16 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   put('.designflow/component-contract.json',JSON.stringify(board));
   score('specification');assert.equal(run('validate','specification').status,0);fixtureApprove('specification');
   assert.equal(run('gate','specification').status,0);
-  put('src/index.html',fixturePage());
-  const server=http.createServer((_,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'src/index.html')));});
+  put('src/index.html',withAsset(fixturePage()));
+  fs.writeFileSync(path.join(root,'src/service.png'),originalImage);
+  const server=http.createServer((req,res)=>{if(req.url==='/service.png'){const b=fs.readFileSync(path.join(root,'src/service.png'));res.setHeader('Content-Type','image/png');res.setHeader('Content-Length',b.length);return res.end(b);}res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,'src/index.html')));});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
   const url='http://127.0.0.1:'+server.address().port+'/';
   const good=await browserAudit(c,[url]);
   assert.equal(good.pass,true,JSON.stringify(good.findings));assert.equal(good.pages.length,3);
   assert.equal(componentAssessment(c,'implementation').pass,true);
+  assert.equal(assetAssessment(c,'implementation').pass,true,assetAssessment(c,'implementation').issues.join('; '));
+  assert.ok(good.pages.every(p=>p.rendered.assets.some(a=>a.id==='service-image'&&a.sha256===specAssets.assets[0].files[0].sha256&&!('src' in a))));
   assert.ok(good.pages.every(p=>p.rendered.components.some(m=>m.name==='search-action'&&m.variant==='default')));
   const browser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
   try {
@@ -96,7 +111,7 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   const original=fs.readFileSync(baselineFile);fs.appendFileSync(baselineFile,'tamper');
   assert.throws(()=>visualCheck(c,candidate.id),/Baseline screenshot altered/);fs.writeFileSync(baselineFile,original);
   // Material visual drift without an accessibility failure.
-  put('src/index.html',fixturePage().replace('#f4f3ed','#9caecd'));
+  put('src/index.html',withAsset(fixturePage()).replace('#f4f3ed','#9caecd'));
   assert.equal((await browserAudit(c,[url])).pass,true);
   const changed=visualCheck(c,candidate.id);
   assert.equal(changed.pass,false);
@@ -106,28 +121,35 @@ test('CLI workflow and live Chromium/axe quality gates on a representative civic
   const studioServer=studio(root,0);await new Promise(resolve=>studioServer.once('listening',resolve));
   try{
     const studioURL='http://127.0.0.1:'+studioServer.address().port;
-    const snap=await (await fetch(studioURL+'/api/snapshot')).json();assert.equal(snap.visual.current,true);assert.equal(snap.stages.find(s=>s.stage==='specification').components.pass,true);
+    const snap=await (await fetch(studioURL+'/api/snapshot')).json();assert.equal(snap.visual.current,true);assert.equal(snap.stages.find(s=>s.stage==='specification').components.pass,true);assert.equal(snap.stages.find(s=>s.stage==='specification').assets.pass,true);
     const studioBrowser=await chromium.launch(process.env.DESIGNFLOW_CHROMIUM_PATH?{executablePath:process.env.DESIGNFLOW_CHROMIUM_PATH}:{});
-    try{const page=await studioBrowser.newPage({viewport:{width:1440,height:1000}});await page.goto(studioURL);await page.getByRole('button',{name:/Design specification/}).click();await page.getByRole('heading',{name:'Component contract'}).waitFor();await page.getByRole('heading',{name:'search-action · native'}).waitFor();}
+    try{const page=await studioBrowser.newPage({viewport:{width:1440,height:1000}});await page.goto(studioURL);await page.getByRole('button',{name:/Design specification/}).click();await page.getByRole('heading',{name:'Component contract'}).waitFor();await page.getByRole('heading',{name:'search-action · native'}).waitFor();await page.getByRole('heading',{name:'Visual asset evidence'}).waitFor();await page.getByRole('heading',{name:'service-image · illustration'}).waitFor();}
     finally{await studioBrowser.close();}
     const item=changed.comparison.find(p=>p.diff);
     assert.equal((await fetch(studioURL+'/visual-diff/'+item.diff)).status,200);
     assert.equal((await fetch(studioURL+'/visual-baseline/'+item.baselineScreenshot)).status,200);
     assert.equal((await fetch(studioURL+'/visual-diff/diff-999.png')).status,404);
   }finally{await new Promise(resolve=>studioServer.close(resolve));}
+  // Replacing an approved image with different valid bytes is not an axe error,
+  // but the visual asset gate must reject it.
+  picture.data.fill(220);fs.writeFileSync(path.join(root,'src/service.png'),PNG.sync.write(picture));
+  assert.equal((await browserAudit(c,[url])).pass,true);
+  assert.match(assetAssessment(c,'implementation').issues.join(' '),/reviewed local bytes/);
+  assert.equal(audit(c).pass,false);
+  fs.writeFileSync(path.join(root,'src/service.png'),originalImage);
   // A visually valid but undeclared variant blocks the component gate.
-  put('src/index.html',fixturePage().replace('data-designflow-component="search-action"','data-designflow-component="search-action" data-designflow-variant="ghost"'));
+  put('src/index.html',withAsset(fixturePage()).replace('data-designflow-component="search-action"','data-designflow-component="search-action" data-designflow-variant="ghost"'));
   assert.equal((await browserAudit(c,[url])).pass,true);
   assert.match(componentAssessment(c,'implementation').issues.join(' '),/unknown variant/);
   assert.equal(audit(c).pass,false);
   // A repeated component with an intentional different style needs documented disposition.
-  put('src/index.html',fixturePage().replace('</main>','<button data-designflow-component="search-action" style="background:#24344f">Other action</button></main>'));
+  put('src/index.html',withAsset(fixturePage()).replace('</main>','<button data-designflow-component="search-action" style="background:#24344f">Other action</button></main>'));
   assert.equal((await browserAudit(c,[url])).pass,true);
   const drift=componentAssessment(c,'implementation');assert.ok(drift.warnings.length);assert.equal(drift.pass,false);
   put('.designflow/qa/component-review.json',JSON.stringify({version:1,browserDigest:browserEvidence(c),scenarios:[],styleExceptions:drift.warnings.map(finding=>({finding,reason:'Synthetic fixture intentionally different style, explicit review for test coverage.'}))}));
   assert.equal(componentAssessment(c,'implementation').pass,true);
   // Introduce an accessible-name violation and horizontal overflow in production.
-  put('src/index.html',fixturePage().replace('</main>','<div style="width:2000px">Overflow test</div><button></button></main>'));
+  put('src/index.html',withAsset(fixturePage()).replace('</main>','<div style="width:2000px">Overflow test</div><button></button></main>'));
   assert.equal(run('gate','implementation').status,1);
   const bad=await browserAudit(c,[url]);
   assert.equal(bad.pass,false);

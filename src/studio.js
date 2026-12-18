@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {context,safe,readJSON,writeJSON,stages,status,stageHash,assertPrior,browserEvidence,sourceDigest} from './workflow.js';
+import {assetAssessment} from './assets.js';
 import {componentAssessment} from './components.js';
 import {criticAssessment,loadCritic} from './critic.js';
 import {artAssessment} from './art.js';
@@ -50,7 +51,7 @@ function summarizeStage(ctx,stage) {
   return {stage,hash,ready,priorError,artifactError,validationError,blockedMode,
     score:visual?.score??null,minimum:ctx.config.minimumReviewScore,
     reviewIssues:visual?.issues??[],lint:result?.lint?{blocking:result.lint.blocking,warnings:result.lint.warnings,findings:(result.lint.findings??[]).slice(0,100),metrics:result.lint.metrics,waivers:result.lint.waivers}:null,
-    components:result?.components??componentAssessment(ctx,stage),critic:result?.critic??criticAssessment(ctx,stage),art:result?.art??null,contrast:result?.contrast??null,directions:result?.directions??null,
+    assets:result?.assets??assetAssessment(ctx,stage),components:result?.components??componentAssessment(ctx,stage),critic:result?.critic??criticAssessment(ctx,stage),art:result?.art??null,contrast:result?.contrast??null,directions:result?.directions??null,
     rubric:Object.entries(rubric?.categories??{}).slice(0,20).map(([name,v])=>({name,score:v?.score??null,evidence:limited(v?.evidence,600)}))};
 }
 function qaInfo(ctx) {

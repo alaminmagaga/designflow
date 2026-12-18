@@ -26,7 +26,8 @@ export async function browserAudit(ctx,urls) {
     for(const [index,url] of urls.entries()) for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]) {
       const browserContext=await browser.newContext({viewport,deviceScaleFactor:1,colorScheme:'light',reducedMotion:'reduce'});
       const page=await browserContext.newPage();
-      const errors=[];
+      const errors=[],imageResponses=new Map();
+      if(ctx.config.assetVersion)page.on('response',r=>{if(r.request().resourceType()==='image'&&imageResponses.size<300)imageResponses.set(r.url(),r);});
       page.on('pageerror',e=>errors.push(e.message));
       try {
         const response=await page.goto(url,{waitUntil:'load',timeout:30000});
@@ -35,9 +36,29 @@ export async function browserAudit(ctx,urls) {
         const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);
         await page.evaluate(()=>Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,3000))]));
-        const rendered=await page.evaluate(collectRenderedMetrics);
         const screenshot='page-'+index+'-'+viewport.width+'.png';
         await page.screenshot({path:safe(ctx.root,'.designflow/qa/'+screenshot),fullPage:true,animations:'disabled'});
+        const rendered=await page.evaluate(collectRenderedMetrics);
+        // Source URLs are transient, not stored in browser evidence. Hash actual
+        // same-origin responses without issuing new requests.
+        const cached=new Map();let totalAssetBytes=0;
+        for(const asset of rendered.assets??[]){
+          const src=asset.src;delete asset.src;
+          asset.local=false;asset.sha256=null;asset.bytes=0;
+          if(!ctx.config.assetVersion)continue;
+          try{
+            asset.local=new URL(src).origin===new URL(page.url()).origin&&/^https?:/.test(src);
+            if(!asset.local)continue;
+            if(!cached.has(src)){
+              const r=imageResponses.get(src),length=Number(r?.headers()['content-length']);
+              if(!r?.ok()||!Number.isFinite(length)||length<1||length>12*1024*1024||totalAssetBytes+length>60*1024*1024){cached.set(src,null);continue;}
+              const bytes=await r.body();
+              if(bytes.length>12*1024*1024||totalAssetBytes+bytes.length>60*1024*1024){cached.set(src,null);continue;}
+              totalAssetBytes+=bytes.length;cached.set(src,{sha256:sha256(bytes),bytes:bytes.length});
+            }
+            const evidence=cached.get(src);if(evidence)Object.assign(asset,evidence);
+          }catch{}
+        }
         const violations=axe.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}));
         if(errors.length||overflow||violations.length) findings.push({url,viewport,errors,overflow,violations});
         pages.push({url,viewport,screenshot,rendered,sha256:sha256(fs.readFileSync(safe(ctx.root,'.designflow/qa/'+screenshot)))});
