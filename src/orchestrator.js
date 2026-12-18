@@ -5,6 +5,7 @@ import {trustPolicy} from './trust.js';
 import {creativeAssessment,directionAssessment} from './intelligence.js';
 import {referenceAssessment,initReferenceBoard} from './references.js';
 import {artAssessment,artSpecAssessment,initArt} from './art.js';
+import {ambitionAssessment,initAmbition} from './ambition.js';
 import {assetAssessment,initAssets} from './assets.js';
 import {componentAssessment,initComponents,detectStack} from './components.js';
 import {criticAssessment,loadCritic,captureCritic} from './critic.js';
@@ -100,6 +101,10 @@ function checklist(c,stage){
     const r=criticAssessment(c,stage);
     if(!r.pass)return agent('critic-review','Inspect actual screenshots, resolve blockers and record concrete critique; recapture after design changes.',paths('critic/'+stage),r.issues,['designflow critic-prompt '+stage,'designflow critic-check '+stage]);
   }
+  if(stage==='direction'&&c.config.ambitionVersion){
+    if(!exists(c,'visual-ambition.json'))return cmd('ambition-init','Create a per-direction visual ambition review.',paths('visual-ambition.json'),['designflow ambition-init']);
+    const a=ambitionAssessment(c,stage);if(!a.pass)return agent('ambition-review','Assess visual ambition, actual imagery and visualization decisions; improve and recapture weak directions.',paths('visual-ambition.json','directions'),a.issues,['designflow ambition-check']);
+  }
   const q=validateStage(c,stage);
   if(!q.pass)return qualityTask(c,stage,q);
   let hash;
@@ -138,6 +143,7 @@ export async function pipelineRun(input,{prepare=false,capture=false,urls=[],sta
       let generated;
       if(n.id==='reference-init'&&prepare)generated=initReferenceBoard(c);
       else if(n.id==='art-init'&&prepare)generated=initArt(c,brandColor);
+      else if(n.id==='ambition-init'&&prepare)generated=initAmbition(c);
       else if(n.id==='asset-init'&&prepare)generated=initAssets(c,p.stage);
       else if(n.id==='component-init'&&prepare){
         if(detectStack(c,{stack,style}).stack==='unknown')return {actions,...p,next:{...n,issues:['Confirm stack with --stack html|react|vue|svelte|angular; no dependency installation is performed.']}};
