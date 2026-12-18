@@ -4,6 +4,7 @@ import {parseArgs} from 'node:util';
 import path from 'node:path';
 import fs from 'node:fs';
 import {context,status,safe} from '../src/workflow.js';
+import {criticAssessment,criticPrompt} from '../src/critic.js';
 import {artPlan,artAssessment} from '../src/art.js';
 import {referencePlan,referenceAssessment} from '../src/references.js';
 import {activeProfile,directionAssessment,listProfiles} from '../src/intelligence.js';
@@ -28,6 +29,8 @@ const tools=[
   {name:'designflow_reference_check',description:'Read reference board readiness and evidence issues without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_art_plan',description:'Generate draft semantic color palettes, typography and original composition options without writes',inputSchema:{type:'object',properties:{brandColor:{type:'string'}},additionalProperties:false}},
   {name:'designflow_art_check',description:'Read art direction board readiness without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_critic_check',description:'Read screenshot critic readiness and findings; no writes or model requests',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification']}},required:['stage'],additionalProperties:false}},
+  {name:'designflow_critic_prompt',description:'Read capture paths, per-screenshot prompts and JSON import schema; does not send images',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification']}},required:['stage'],additionalProperties:false}},
   {name:'designflow_scan',description:'Run read-only heuristic scan of direction, specification or implementation source',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification','implementation']}},additionalProperties:false}}
 ];
 function call(name,args) {
@@ -37,6 +40,8 @@ function call(name,args) {
   if(name==='designflow_provider')return getProvider(args.id);
   const c=context(project);
   switch(name) {
+    case 'designflow_critic_check':return criticAssessment(c,args.stage);
+    case 'designflow_critic_prompt':return criticPrompt(c,args.stage);
     case 'designflow_art_plan':return artPlan(c,args.brandColor);
     case 'designflow_art_check':return artAssessment(c);
     case 'designflow_reference_plan':return referencePlan(c,args.query??'',args.limit??8);

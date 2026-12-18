@@ -25,3 +25,15 @@ If Chromium is already installed, set DESIGNFLOW_CHROMIUM_PATH to its trusted ex
 ## Remaining limitations
 
 The first GitHub Actions run reported failure; job steps/logs were unavailable, so the cause was not established. The updated CI independently runs the core Node matrix and browser test. Local passing tests do not imply a successful hosted run, production-app pilot, visual originality certification, or human approval. Approval state remains local filesystem evidence; enforce independent PR review and trusted branch rules for stronger governance.
+
+## v1.7 critic verification
+
+The new core critic tests exercise PNG measurement, priority findings, current capture coverage, hash-bound reviews, stale source/screenshots, non-waivable measured blockers, vision import validation and default activation. The live integration test exercises actual Chromium captures at all three widths, overflow and recapture, blocked ordinary external requests, Studio screenshot display and an HTTP mock of the local Ollama adapter with paired direction/specification images. A mock response verifies transport and schema, not real vision-model inference quality.
+
+```sh
+npm run check
+npm run test:browser
+npm run test:studio
+npm run test:critic
+npm pack --dry-run
+```

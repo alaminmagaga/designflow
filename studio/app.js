@@ -147,6 +147,23 @@ function renderDetails(){
     }
     $('design-details').append(panel);
   }
+  const critic=current().critic;
+  if(critic?.enabled){
+    const panel=make('section',null,'panel selected-detail');panel.append(make('h2','Rendered design critique'),make('p',critic.pass?'Reviewed — ready for human inspection':'Needs capture or review','muted'));
+    panel.append(make('p',critic.vision?'Vision observations: '+critic.vision.model:'Offline screenshot and layout heuristics only.','muted'));
+    for(const issue of critic.issues.slice(0,8))panel.append(make('p',issue,'alert blocked'));
+    const relevant=critic.pages.filter(p=>stage!=='direction'||p.target===selected);
+    for(const p of relevant){
+      const row=make('div',null,'finding'),img=make('img');img.className='screenshot';img.loading='lazy';img.src='/critic-image/'+stage+'/'+p.name;img.alt=p.target+' at '+p.width+' pixels';
+      row.append(make('h3',p.target+' · '+p.width+' px'),img);
+      const observation=critic.observations?.find(n=>n.name===p.name);if(observation)row.append(make('p',observation.notes));
+      for(const f of critic.findings.filter(x=>x.target===p.target&&x.width===p.width)){
+        const item=make('div',null,'finding');item.append(make('strong',f.severity+' · '+f.rule),make('p',f.evidence),make('p',f.recommendation));row.append(item);
+      }
+      panel.append(row);
+    }
+    $('design-details').append(panel);
+  }
   if(stage!=='direction'){
     const target=$('tokens');target.replaceChildren();const grid=make('div',null,'token-grid');
     for(const [name,value] of data.tokens.colors){const item=make('div',null,'token'),swatch=make('div',null,'swatch');swatch.style.backgroundColor=value;

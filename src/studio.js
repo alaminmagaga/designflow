@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {context,safe,readJSON,writeJSON,stages,status,stageHash,assertPrior,browserEvidence,sourceDigest} from './workflow.js';
+import {criticAssessment,loadCritic} from './critic.js';
 import {artAssessment} from './art.js';
 import {referenceAssessment} from './references.js';
 import {baselineImage} from './visual.js';
@@ -48,7 +49,7 @@ function summarizeStage(ctx,stage) {
   return {stage,hash,ready,priorError,artifactError,validationError,blockedMode,
     score:visual?.score??null,minimum:ctx.config.minimumReviewScore,
     reviewIssues:visual?.issues??[],lint:result?.lint?{blocking:result.lint.blocking,warnings:result.lint.warnings,findings:(result.lint.findings??[]).slice(0,100),metrics:result.lint.metrics,waivers:result.lint.waivers}:null,
-    art:result?.art??null,contrast:result?.contrast??null,directions:result?.directions??null,
+    critic:result?.critic??criticAssessment(ctx,stage),art:result?.art??null,contrast:result?.contrast??null,directions:result?.directions??null,
     rubric:Object.entries(rubric?.categories??{}).slice(0,20).map(([name,v])=>({name,score:v?.score??null,evidence:limited(v?.evidence,600)}))};
 }
 function qaInfo(ctx) {
@@ -147,6 +148,14 @@ export function studio(root,port=4180) {
         const allow=origin+'/artifacts/';
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' "+allow+"; style-src 'unsafe-inline' "+allow+"; img-src data: "+allow+"; font-src "+allow+"; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors "+origin);
         res.setHeader('Content-Type',mime[ext]);return res.end(fs.readFileSync(p));
+      }
+      if(rel.startsWith('/critic-image/')) {
+        const [, ,stage,name]=rel.split('/');
+        if(!['direction','specification'].includes(stage)||!/^capture-\d+-(390|768|1440)\.png$/.test(name??'')||rel.split('/').length!==4)return json(res,404,{error:'Not found'});
+        const capture=loadCritic(ctx,stage),p=capture.pages.find(x=>x.name===name);
+        if(!p)return json(res,404,{error:'Not found'});
+        const bytes=fs.readFileSync(safe(root,p.path));if(sha256(bytes)!==p.sha256)return json(res,404,{error:'Capture changed'});
+        res.setHeader('Content-Type','image/png');return res.end(bytes);
       }
       if(rel.startsWith('/reference-image/')) {
         const id=rel.slice('/reference-image/'.length);
