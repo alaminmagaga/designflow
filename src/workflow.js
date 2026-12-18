@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {activateIntelligence,getProfile,directionAssessment} from './intelligence.js';
 import {installSkills} from './agents.js';
 import {assetAssessment} from './assets.js';
+import {foundationAssessment} from './foundation.js';
 import {ambitionAssessment} from './ambition.js';
 import {componentAssessment} from './components.js';
 import {criticAssessment} from './critic.js';
@@ -71,11 +72,12 @@ function create(p,content) {
   fs.mkdirSync(path.dirname(p),{recursive:true});
   try {fs.writeFileSync(p,content,{flag:'wx'});} catch(e) {if(e.code!=='EEXIST') throw e;}
 }
-export function init(root,{name=path.basename(root),mode='greenfield',profile='general',referenceMode='required',artMode=referenceMode,criticMode=artMode,componentMode=criticMode,assetMode=componentMode,ambitionMode='optional'}={}) {
+export function init(root,{name=path.basename(root),mode='greenfield',profile='general',referenceMode='required',artMode=referenceMode,criticMode=artMode,componentMode=criticMode,assetMode=componentMode,ambitionMode='optional',foundationMode='optional'}={}) {
   root=fs.realpathSync(root);
   if (!modes.includes(mode)) throw new Error('Unknown mode: '+mode);
   getProfile(profile);
   if(!['required','optional'].includes(referenceMode))throw new Error('Invalid reference mode');
+  if(!['required','optional'].includes(foundationMode))throw new Error('Invalid foundation mode');
   if(!['required','optional'].includes(ambitionMode))throw new Error('Invalid ambition mode');
   if(!['required','optional'].includes(assetMode))throw new Error('Invalid asset mode');
   if(!['required','optional'].includes(componentMode))throw new Error('Invalid component mode');
@@ -86,7 +88,7 @@ export function init(root,{name=path.basename(root),mode='greenfield',profile='g
   for(const rel of ['brief.md','research.md','references.md','DESIGN.md','flows.md','components.md','implementation-plan.md','changes.md','tokens.json','rules.json','reviews/direction.json','reviews/specification.json','reviews/implementation.json','WORKFLOW.md','ANTI-SLOP.md','INTEGRATIONS.md','AGENT.md'])
     create(safe(root,'.designflow/'+rel),fs.readFileSync(path.join(templateRoot,rel)));
   for(const dir of ['directions','prototype','qa','archive']) fs.mkdirSync(safe(root,'.designflow/'+dir),{recursive:true});
-  writeJSON(path.join(base,'config.json'),{version:1,hashVersion:2,projectId:crypto.randomUUID(),approvalMode:'standard',...(referenceMode==='required'?{referenceVersion:1}:{}),...(artMode==='required'?{artVersion:1}:{}),...(criticMode==='required'?{criticVersion:1}:{}),...(componentMode==='required'?{componentVersion:1}:{}),...(assetMode==='required'?{assetVersion:1}:{}),...(ambitionMode==='required'?{ambitionVersion:1}:{}),name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
+  writeJSON(path.join(base,'config.json'),{version:1,hashVersion:2,projectId:crypto.randomUUID(),approvalMode:'standard',...(referenceMode==='required'?{referenceVersion:1}:{}),...(artMode==='required'?{artVersion:1}:{}),...(criticMode==='required'?{criticVersion:1}:{}),...(componentMode==='required'?{componentVersion:1}:{}),...(assetMode==='required'?{assetVersion:1}:{}),...(ambitionMode==='required'?{ambitionVersion:1}:{}),...(foundationMode==='required'?{foundationVersion:1}:{}),name,mode,sourcePaths:[],directionCount:mode==='quick-change'?1:3,minimumReviewScore:80});
   writeJSON(path.join(base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
   const block='\n<!-- designflow:start -->\nRead .designflow/AGENT.md and .designflow/WORKFLOW.md before any UI changes. Follow its approval gates; never approve on behalf of a user.\n<!-- designflow:end -->\n';
   for(const file of ['AGENTS.md','CLAUDE.md']) {
@@ -137,6 +139,7 @@ export function required(ctx,stage) {
     const currentBrowserDigest=browserEvidence(ctx);
     if(!currentBrowserDigest || report.browserDigest!==currentBrowserDigest) throw new Error('Browser evidence is missing, failed, or changed; run browser-audit and audit again');
   }
+  if(config.foundationVersion&&stage==='direction'){const result=foundationAssessment(ctx,stage);if(!result.pass)throw new Error(result.issues.join('; '));paths.push(...result.paths);}
   if(config.ambitionVersion&&stage==='direction'){const a=ambitionAssessment(ctx,stage);if(!a.pass)throw new Error(a.issues.join('; '));paths.push(...a.paths);}
   if(config.assetVersion){const assets=assetAssessment(ctx,stage);if(!assets.pass)throw new Error(assets.issues.join('; '));paths.push(...assets.paths);}
   if(config.componentVersion&&stage!=='direction'){const components=componentAssessment(ctx,stage);if(!components.pass)throw new Error(components.issues.join('; '));paths.push(...components.paths);}
@@ -287,7 +290,8 @@ export function newCycle(ctx) {
   fs.rmSync(safe(ctx.root,'.designflow/art-direction.json'),{force:true});
   fs.rmSync(safe(ctx.root,'.designflow/critic'),{force:true,recursive:true});
   fs.rmSync(safe(ctx.root,'.designflow/component-contract.json'),{force:true});
-  for(const f of ['asset-direction.json','asset-specification.json','visual-ambition.json'])fs.rmSync(safe(ctx.root,'.designflow/'+f),{force:true});
+  for(const f of ['asset-direction.json','asset-specification.json','visual-ambition.json','component-foundation.json'])fs.rmSync(safe(ctx.root,'.designflow/'+f),{force:true});
+  fs.rmSync(safe(ctx.root,'.designflow/registry-evidence'),{recursive:true,force:true});
   fs.rmSync(safe(ctx.root,'.designflow/reference-assets'),{recursive:true,force:true});
   fs.rmSync(safe(ctx.root,'.designflow/visual-reports'),{recursive:true,force:true});
   writeJSON(path.join(ctx.base,'state.json'),{version:1,cycle:crypto.randomUUID(),approvals:{},history:[]});
