@@ -26,6 +26,11 @@ const patterns={
   pagination:['default','focus','disabled','active'],
   card:['default'],
   combobox:['default','focus','expanded','empty','invalid'],
+  calendar:['default','focus','selected','empty'],
+  chart:['default','empty','loading','error'],
+  progress:['default','complete'],
+  icon:['default'],
+  motion:['default','reduced-motion'],
   custom:['default']
 };
 const suggestions={

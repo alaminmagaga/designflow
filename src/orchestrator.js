@@ -5,6 +5,7 @@ import {trustPolicy} from './trust.js';
 import {creativeAssessment,directionAssessment} from './intelligence.js';
 import {referenceAssessment,initReferenceBoard} from './references.js';
 import {artAssessment,artSpecAssessment,initArt} from './art.js';
+import {foundationAssessment,initFoundation,foundationPlan} from './foundation.js';
 import {ambitionAssessment,initAmbition} from './ambition.js';
 import {assetAssessment,initAssets} from './assets.js';
 import {componentAssessment,initComponents,detectStack} from './components.js';
@@ -37,6 +38,7 @@ function checklist(c,stage){
     const issues=unfinished(c,brief);
     if(!issues.length)issues.push(...creativeAssessment(c).issues);
     if(issues.length)return agent('brief','Complete the project brief and research; record evidence, not invented observations.',brief,issues);
+    if(c.config.foundationVersion&&!exists(c,'component-foundation.json'))return cmd('foundation-init','Choose the component foundation before designing.',paths('component-foundation.json'),['designflow foundation-init --stack STACK --style STYLE']);
     if(!['design-only','audit-only','extraction'].includes(c.config.mode)){
       const scopeIssues=[];
       if(!Array.isArray(c.config.sourcePaths)||!c.config.sourcePaths.length)scopeIssues.push('Plan explicit source paths, even if those paths do not yet exist.');
@@ -101,6 +103,7 @@ function checklist(c,stage){
     const r=criticAssessment(c,stage);
     if(!r.pass)return agent('critic-review','Inspect actual screenshots, resolve blockers and record concrete critique; recapture after design changes.',paths('critic/'+stage),r.issues,['designflow critic-prompt '+stage,'designflow critic-check '+stage]);
   }
+  if(stage==='direction'&&c.config.foundationVersion){const f=foundationAssessment(c);if(!f.pass)return agent('foundation-review','Review actual component-based directions, provenance and customization.',paths('component-foundation.json','directions'),f.issues,['designflow foundation-check']);}
   if(stage==='direction'&&c.config.ambitionVersion){
     if(!exists(c,'visual-ambition.json'))return cmd('ambition-init','Create a per-direction visual ambition review.',paths('visual-ambition.json'),['designflow ambition-init']);
     const a=ambitionAssessment(c,stage);if(!a.pass)return agent('ambition-review','Assess visual ambition, actual imagery and visualization decisions; improve and recapture weak directions.',paths('visual-ambition.json','directions'),a.issues,['designflow ambition-check']);
@@ -125,7 +128,7 @@ export function pipelineStatus(input){
   if(gates.some(g=>g.status==='unverified'))return {...result,next:task('trust-blocked','blocked','Resolve the independent approval trust policy.',[],gates.filter(g=>g.status==='unverified').map(g=>g.reason))};
   if(!active)return {...result,next:task('complete','complete',designOnly?'Design gates complete; this mode does not permit implementation approval.':'All approval records are current. Run the final gate with any required signed or pinned visual policy.',[],[],designOnly?['designflow gate specification']:['designflow gate implementation'])};
   try{
-    for(const key of ['referenceVersion','artVersion','criticVersion','componentVersion','assetVersion'])if(c.config[key]&&c.config[key]!==1)throw new Error('Unsupported '+key+'; upgrade explicitly');
+    for(const key of ['referenceVersion','artVersion','criticVersion','componentVersion','assetVersion','ambitionVersion','foundationVersion'])if(c.config[key]&&c.config[key]!==1)throw new Error('Unsupported '+key+'; upgrade explicitly');
     return {...result,next:checklist(c,active.stage)};}catch(e){return {...result,next:task('inspect-error','blocked','Inspect invalid or missing workflow configuration/artifacts.',[],[e.message])};}
 }
 export function pipelineHandoff(c){
@@ -143,6 +146,7 @@ export async function pipelineRun(input,{prepare=false,capture=false,urls=[],sta
       let generated;
       if(n.id==='reference-init'&&prepare)generated=initReferenceBoard(c);
       else if(n.id==='art-init'&&prepare)generated=initArt(c,brandColor);
+      else if(n.id==='foundation-init'&&prepare){if(!foundationPlan(c,{stack,style}).recommendation)return {actions,...p,next:{...n,issues:['Explicitly confirm web stack and styles.']}};generated=initFoundation(c,{stack,style});}
       else if(n.id==='ambition-init'&&prepare)generated=initAmbition(c);
       else if(n.id==='asset-init'&&prepare)generated=initAssets(c,p.stage);
       else if(n.id==='component-init'&&prepare){

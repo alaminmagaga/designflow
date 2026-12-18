@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {foundationAssessment} from './foundation.js';
 import {ambitionAssessment} from './ambition.js';
 import {scan} from './anti-slop.js';
 import {assetAssessment} from './assets.js';
@@ -64,7 +65,8 @@ export function validateStage(ctx,stage) {
   const components=componentAssessment(ctx,stage);
   const assets=assetAssessment(ctx,stage);
   const ambition=ambitionAssessment(ctx,stage);
-  return {pass:ambition.pass&&assets.pass&&components.pass&&critic.pass&&(art?.pass??true)&&visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references,art,critic,components,assets,ambition};
+  const foundation=foundationAssessment(ctx,stage);
+  return {pass:foundation.pass&&ambition.pass&&assets.pass&&components.pass&&critic.pass&&(art?.pass??true)&&visual.pass&&lint.pass&&(contrast?.pass??true)&&(directions?.pass??true)&&(references?.pass??true),visual,lint,contrast,directions,references,art,critic,components,assets,ambition,foundation};
 }
 export function audit(ctx) {
   const source=scan(ctx,ctx.config.sourcePaths);

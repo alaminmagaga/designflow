@@ -21,7 +21,7 @@ function reviewed(f){
   return board;
 }
 test('registry is free-first and recommendations filter stack, style, and installed dependencies',t=>{
-  const f=fixture(t);assert.equal(componentCatalog().length,11);
+  const f=fixture(t);assert.ok(componentCatalog().length>=16);
   f.put('manage.py','# fixture');f.put('package.json',{dependencies:{bootstrap:'5.3.3'}});
   let plan=componentPlan(f.c,{needs:['button','field']});assert.equal(plan.detected.stack,'html');assert.equal(plan.detected.backend,'django');assert.equal(plan.candidates[0].id,'bootstrap');assert.ok(!plan.candidates.some(c=>c.id==='shadcn'));
   f.put('package.json',{dependencies:{react:'19.0.0',tailwindcss:'4.0.0','@headlessui/react':'2.0.0'}});

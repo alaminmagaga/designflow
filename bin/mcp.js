@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {pipelineStatus,pipelineHandoff} from '../src/orchestrator.js';
 import {context,status,safe} from '../src/workflow.js';
 import {assetCatalog,assetPlan,assetAssessment} from '../src/assets.js';
+import {foundationCatalog,foundationPlan,foundationAssessment,inspectRegistry} from '../src/foundation.js';
 import {componentCatalog,componentPlan,componentAssessment} from '../src/components.js';
 import {criticAssessment,criticPrompt} from '../src/critic.js';
 import {artPlan,artAssessment} from '../src/art.js';
@@ -36,6 +37,10 @@ const tools=[
   {name:'designflow_art_check',description:'Read art direction board readiness without writes',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_critic_check',description:'Read screenshot critic readiness and findings; no writes or model requests',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification']}},required:['stage'],additionalProperties:false}},
   {name:'designflow_critic_prompt',description:'Read capture paths, per-screenshot prompts and JSON import schema; does not send images',inputSchema:{type:'object',properties:{stage:{enum:['direction','specification']}},required:['stage'],additionalProperties:false}},
+  {name:'designflow_foundation_catalog',description:'Read component ecosystem and access classifications',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_foundation_plan',description:'Read proposed coherent component foundation without installing anything',inputSchema:{type:'object',properties:{stack:{type:'string'},style:{type:'string'},manifestPath:{type:'string'}},additionalProperties:false}},
+  {name:'designflow_foundation_check',description:'Read foundation evidence readiness',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'designflow_registry_inspect',description:'Inspect local untrusted registry JSON snapshot without executing source',inputSchema:{type:'object',properties:{file:{type:'string'}},required:['file'],additionalProperties:false}},
   {name:'designflow_component_catalog',description:'Read the curated open-source component registry',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'designflow_component_plan',description:'Read stack-aware component recommendations; no dependency installation',inputSchema:{type:'object',properties:{stack:{enum:['html','react','vue','svelte','angular','unknown']},style:{enum:['tailwind','bootstrap','custom','unknown']},manifestPath:{type:'string'},needs:{type:'array',items:{type:'string'}}},additionalProperties:false}},
   {name:'designflow_component_check',description:'Read component contract and rendered coverage readiness',inputSchema:{type:'object',properties:{stage:{enum:['specification','implementation']}},additionalProperties:false}},
@@ -46,6 +51,7 @@ const tools=[
 ];
 function call(name,args) {
   if(name==='designflow_asset_catalog')return assetCatalog();
+  if(name==='designflow_foundation_catalog')return foundationCatalog();
   if(name==='designflow_component_catalog')return componentCatalog();
   if(name==='designflow_skills')return skillList(args.stage);
   if(name==='designflow_skill')return skillContent(args.id);
@@ -55,6 +61,9 @@ function call(name,args) {
   switch(name) {
     case 'designflow_asset_plan':return assetPlan(c,args);
     case 'designflow_asset_check':return assetAssessment(c,args.stage);
+    case 'designflow_foundation_plan':return foundationPlan(c,args);
+    case 'designflow_foundation_check':return foundationAssessment(c);
+    case 'designflow_registry_inspect':return inspectRegistry(c,args.file);
     case 'designflow_component_plan':return componentPlan(c,args);
     case 'designflow_component_check':return componentAssessment(c,args.stage??'specification');
     case 'designflow_critic_check':return criticAssessment(c,args.stage);
